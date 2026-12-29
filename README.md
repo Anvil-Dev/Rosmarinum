@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".idea/icon.png" width="256" height="256" alt="Rosmarinum icon">
+<img src="docs/icon.png" width="256" height="256" alt="Rosmarinum icon">
 
 # Rosmarinum
 
