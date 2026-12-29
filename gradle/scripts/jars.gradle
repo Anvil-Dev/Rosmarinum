@@ -1,0 +1,21 @@
+tasks.register('sourcesJar', Jar) {
+    from delombok.outputs.files
+    dependsOn delombok
+    archiveClassifier = "sources"
+}
+
+jar {
+    from(project.file("LICENSE")) {
+        rename { "${it}" }
+    }
+    from(project.file("README.md")) {
+        rename { "${it}" }
+    }
+    from(project.file("README.zh_CN.md")) {
+        rename { "${it}" }
+    }
+}
+
+base {
+    archivesName = "${mod_id}-neoforge-${libs.versions.minecraft.get()}"
+}
