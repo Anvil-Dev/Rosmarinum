@@ -1,0 +1,1273 @@
+[
+  {
+    "name": "return_to_title",
+    "description": "Cancel game actions and replay, disconnect from the current world, and return to the title screen.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "record": false
+  },
+  {
+    "name": "status",
+    "description": "Read Minecraft version, world, dimension and current screen. Works on the title screen.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "screenshot",
+    "description": "Capture the current Minecraft frame as a PNG.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "screenshot_ui",
+    "description": "Capture the current open screen with numbered clickable widgets or inventory slots. Also returns the screen ID, layout signature and control metadata. Container slots include their item ID, name (label), count, lore, area and slot_signature.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "control_type": {
+          "type": "string",
+          "description": "Which type of control to number or click.",
+          "enum": [
+            "widget",
+            "slot",
+            "all"
+          ]
+        }
+      },
+      "required": [
+        "control_type"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "look",
+    "description": "Turn the player to a point, named yaw and pitch, or the UUID of a loaded entity. Supply exactly one target form.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "description": "X coordinate."
+                },
+                "y": {
+                  "type": "number",
+                  "description": "Y coordinate."
+                },
+                "z": {
+                  "type": "number",
+                  "description": "Z coordinate."
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "yaw": {
+          "description": "Yaw in degrees.",
+          "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
+        },
+        "pitch": {
+          "description": "Pitch in degrees.",
+          "oneOf": [{ "type": "number", "minimum": -90, "maximum": 90 }, { "type": "string", "const": "" }]
+        },
+        "entity_uuid": {
+          "type": "string",
+          "description": "UUID returned by get_entities."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "get_entities",
+    "description": "Read loaded entities intersecting a box. The second corner is inclusive for point positions. Optionally filter by type or name.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "number",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "to": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "number",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "type": {
+          "type": "string",
+          "description": "Optional exact entity type ID filter."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional case-insensitive substring matched against entity name."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "get_block",
+    "description": "Read the state and block entity data visible to the client at a loaded block.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "integer",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "integer",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "get_blocks",
+    "description": "Read block states in a loaded box, including both corner blocks. Maximum volume 4096. Optionally filter by exact block ID or exclude air.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "integer",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "integer",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "to": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "integer",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "integer",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "exclude_air": {
+          "description": "Omit air blocks from the result.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        },
+        "block": {
+          "type": "string",
+          "description": "Optional exact block ID filter such as minecraft:chest."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "get_player",
+    "description": "Read local player position, orientation, health, hunger, inventory and other state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "get_container",
+    "description": "Read the open container title and numbered slots without taking an image. Each slot includes its zero-based menu slot index, item ID, display name (label), count, lore, area (container or player) and slot_signature. Use id, screen, layout and slot_signature to click the intended item.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true },
+    "record": false
+  },
+  {
+    "name": "get_chat",
+    "description": "Read recent captured client chat and optional overlay messages with sequence numbers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "since_seq": {
+          "description": "Only return messages with sequence number greater than this value.",
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "const": "" }]
+        },
+        "limit": {
+          "description": "Maximum number of messages to return (1 to 200).",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 200 }, { "type": "string", "const": "" }]
+        },
+        "contains": {
+          "type": "string",
+          "description": "Optional case-sensitive substring filter."
+        },
+        "include_overlay": {
+          "description": "Include action bar/overlay messages.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "click_ui",
+    "description": "Click a numbered control on the open screen. Copy screen ID and layout from screenshot_ui or get_container. For a container slot pass slot_signature from the chosen control to reject clicks after the item changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "control_type": {
+          "type": "string",
+          "description": "Which type of control to number or click.",
+          "enum": [
+            "widget",
+            "slot",
+            "all"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "description": "Number printed on the screenshot or returned as id by get_container.",
+          "minimum": 1
+        },
+        "screen": {
+          "type": "string",
+          "description": "Screen ID from screenshot_ui or get_container."
+        },
+        "layout": {
+          "type": "string",
+          "description": "Layout signature from screenshot_ui or get_container."
+        },
+        "slot_signature": {
+          "type": "string",
+          "description": "Optional signature of the specific slot's item ID, display name, count and lore. Copy it before clicking a container slot."
+        },
+        "button": {
+          "description": "Mouse button; 0 left, 1 right, 2 middle.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 2 }, { "type": "string", "const": "" }]
+        },
+        "modifiers": {
+          "description": "Portable modifier bit mask: shift 1, control 2, alt 4, super 8.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 15 }, { "type": "string", "const": "" }]
+        },
+        "double_click": {
+          "description": "Whether to perform a double click. Default false.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "control_type",
+        "id",
+        "screen",
+        "layout"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": true
+  },
+  {
+    "name": "key_input",
+    "description": "Press and release a Minecraft keyboard key. Supply a portable name such as W, SPACE, ESCAPE, LEFT_SHIFT, or F3. Hold for up to 100 client ticks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "Key name such as E, SPACE, ESCAPE, or LEFT_SHIFT."
+        },
+        "ticks": {
+          "description": "Number of client ticks.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 100 }, { "type": "string", "const": "" }]
+        },
+        "modifiers": {
+          "description": "Portable modifier bit mask: shift 1, control 2, alt 4, super 8.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 15 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": true
+  },
+  {
+    "name": "type_text",
+    "description": "Type text into the focused text input on the open screen.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Text to type (1 to 512 characters).",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "clear": {
+          "description": "Clear the focused text field before typing. Default false.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        },
+        "submit": {
+          "description": "Press Enter after typing to submit. Default false.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": true
+  },
+  {
+    "name": "mouse_input",
+    "description": "Click at GUI-scaled coordinates, drag, or scroll. World clicks use the crosshair. Coordinates are required for GUI operations.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Mouse operation.",
+          "enum": [
+            "click",
+            "drag",
+            "scroll"
+          ]
+        },
+        "button": {
+          "description": "Mouse button: 0 left, 1 right, 2 middle.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 2 }, { "type": "string", "const": "" }]
+        },
+        "x": {
+          "description": "Start X in GUI pixels.",
+          "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
+        },
+        "y": {
+          "description": "Start Y in GUI pixels.",
+          "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
+        },
+        "to_x": {
+          "description": "Drag end X in GUI pixels.",
+          "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
+        },
+        "to_y": {
+          "description": "Drag end Y in GUI pixels.",
+          "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
+        },
+        "scroll": {
+          "description": "Signed vertical scroll amount.",
+          "oneOf": [{ "type": "number", "minimum": -20, "maximum": 20 }, { "type": "string", "const": "" }]
+        },
+        "ticks": {
+          "description": "Hold duration in client ticks for in-world clicks. Default 1.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 100 }, { "type": "string", "const": "" }]
+        },
+        "modifiers": {
+          "description": "Portable modifier bit mask for GUI click or drag: shift 1, control 2, alt 4, super 8.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 15 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": true,
+    "actionArguments": {
+      "click": ["button", "x", "y", "ticks", "modifiers"],
+      "drag": ["button", "x", "y", "to_x", "to_y", "modifiers"],
+      "scroll": ["x", "y", "scroll"]
+    }
+  },
+  {
+    "name": "select_slot",
+    "description": "Select a hotbar slot (0 to 8).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "description": "Zero-based hotbar slot index (0 to 8).",
+          "minimum": 0,
+          "maximum": 8
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "wait_ticks",
+    "description": "Wait a fixed number of client ticks before the next step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticks": {
+          "type": "integer",
+          "description": "Number of client ticks.",
+          "minimum": 1,
+          "maximum": 1200
+        }
+      },
+      "required": [
+        "ticks"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_block",
+    "description": "Assert a block ID, any supplied state properties, and optional block entity SNBT substring at a loaded position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "integer",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "integer",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "block": {
+          "type": "string",
+          "description": "Block ID such as minecraft:oak_log."
+        },
+        "properties": {
+          "description": "Expected block property names and string values.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "block_entity_contains": {
+          "type": "string",
+          "description": "Optional case-sensitive substring that must appear in the block entity SNBT."
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for the assertion to match. Default 0.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "position",
+        "block"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_player_position",
+    "description": "Assert local player position is within a Euclidean tolerance.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "number",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "tolerance": {
+          "description": "Allowed distance in blocks; default 0.5.",
+          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 16 }, { "type": "string", "const": "" }]
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for the assertion to match. Default 0.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_screen",
+    "description": "Assert the current screen ID returned by status or screenshot_ui (use none for gameplay) and optional title.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "screen": {
+          "type": "string",
+          "description": "Expected screen ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional exact expected screen title."
+        },
+        "title_contains": {
+          "type": "string",
+          "description": "Optional case-sensitive substring that must appear in the screen title."
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for the assertion to match. Default 0.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "screen"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_container_slot",
+    "description": "Wait for an open container menu slot to contain the expected item ID, exact display name, count, or lore substring. Requires at least one of item, name, count, or lore_contains. Use this after a server-driven click to wait for the page and during replay to verify outcomes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "description": "Zero-based menu slot index from the slot field of get_container or screenshot_ui.",
+          "minimum": 0
+        },
+        "title": { "type": "string", "description": "Optional exact container title." },
+        "item": { "type": "string", "description": "Expected Minecraft item ID, or minecraft:air for an empty slot." },
+        "name": { "type": "string", "description": "Expected exact display name, called label in container metadata." },
+        "count": {
+          "description": "Expected stack size. Use 0 for an empty slot.",
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "const": "" }]
+        },
+        "lore_contains": {
+          "type": "string",
+          "description": "Optional case-sensitive substring that must appear in at least one lore line."
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for synchronization. Default 40. Use 0 for an immediate check.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": ["slot"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true },
+    "record": true
+  },
+  {
+    "name": "assert_chat",
+    "description": "Wait for a captured chat or overlay message containing a case-sensitive substring.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "contains": {
+          "type": "string",
+          "description": "Case-sensitive substring that must appear in a captured message."
+        },
+        "since_seq": {
+          "description": "Only match messages with sequence number greater than this value.",
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "const": "" }]
+        },
+        "lookback_ticks": {
+          "description": "Recent client ticks to include before the step starts. Default 20.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 1200 }, { "type": "string", "const": "" }]
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for a matching message. Default 40.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        },
+        "include_overlay": {
+          "description": "Include action bar/overlay messages. Default true.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "contains"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_entity",
+    "description": "Assert the count of loaded entities intersecting a box, optionally filtered by type or name. The second corner is inclusive for point positions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "number",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "to": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "X coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Y coordinate."
+            },
+            "z": {
+              "type": "number",
+              "description": "Z coordinate."
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "type": {
+          "type": "string",
+          "description": "Optional exact entity type ID filter."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional case-insensitive substring matched against entity name."
+        },
+        "min_count": {
+          "description": "Minimum matching entity count.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 500 }, { "type": "string", "const": "" }]
+        },
+        "max_count": {
+          "description": "Maximum matching entity count.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 500 }, { "type": "string", "const": "" }]
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for the assertion to match. Default 0.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "assert_inventory",
+    "description": "Assert the local player's inventory contains the expected item, optionally filtered by display name, slot, and count bounds.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string",
+          "description": "Expected Minecraft item ID, or minecraft:air for empty slots."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional exact display name."
+        },
+        "slot": {
+          "description": "Optional zero-based player inventory slot index (0 to 40).",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 40 }, { "type": "string", "const": "" }]
+        },
+        "min_count": {
+          "description": "Minimum matching item count.",
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "const": "" }]
+        },
+        "max_count": {
+          "description": "Maximum matching item count.",
+          "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "const": "" }]
+        },
+        "wait_ticks": {
+          "description": "Maximum number of client ticks to wait for the assertion to match. Default 0.",
+          "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 200 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "item"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": true
+  },
+  {
+    "name": "run_command",
+    "description": "Send one Minecraft command with the current player's permissions. Returns server system chat received during the wait window, including command errors. The window can also contain unrelated system messages. Use expect_feedback to assert an expected response when recording a test.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "A single Minecraft command, such as /list. The leading slash is optional."
+        },
+        "wait_ticks": {
+          "description": "Client ticks to collect feedback after sending the command. Default 30.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 200 }, { "type": "string", "const": "" }]
+        },
+        "expect_feedback": {
+          "type": "string",
+          "description": "Optional case-sensitive substring that must appear in a captured message for the step to pass."
+        },
+        "early_return": {
+          "description": "When expect_feedback is set, finish immediately once a matching message is received. Default false.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": true
+  },
+  {
+    "name": "task",
+    "description": "Run one Minecraft automation task at a time. Actions: move_to, tunnel (horizontal 1x2 tunnel), farm (harvest or tend crops), mine (break and collect), follow, surface, elytra, status, pause, paused, resume, cancel. Starts return a task ID; poll status for completion. pause releases task inputs. Action names also accept a leading #.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "Task action. Names can be prefixed with #.",
+          "enum": [
+            "move_to",
+            "tunnel",
+            "farm",
+            "mine",
+            "follow",
+            "surface",
+            "elytra",
+            "status",
+            "pause",
+            "paused",
+            "resume",
+            "cancel",
+            "#move_to",
+            "#tunnel",
+            "#farm",
+            "#mine",
+            "#follow",
+            "#surface",
+            "#elytra",
+            "#status",
+            "#pause",
+            "#paused",
+            "#resume",
+            "#cancel"
+          ]
+        },
+        "position": {
+          "description": "Target feet block (move_to) or target point at the block center (elytra).",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "description": "X coordinate."
+                },
+                "y": {
+                  "type": "integer",
+                  "description": "Y coordinate."
+                },
+                "z": {
+                  "type": "integer",
+                  "description": "Z coordinate."
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "description": "Tunnel bearing; default is current facing.",
+          "enum": [
+            "north",
+            "south",
+            "east",
+            "west",
+            ""
+          ]
+        },
+        "length": {
+          "description": "Number of 1x2 sections to dig (tunnel); default 8.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 64 }, { "type": "string", "const": "" }]
+        },
+        "block": {
+          "type": "string",
+          "description": "Block registry ID to mine, such as minecraft:coal_ore (required for mine)."
+        },
+        "from": {
+          "description": "First corner of the inclusive mine/farm area. Supply both corners.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "description": "X coordinate."
+                },
+                "y": {
+                  "type": "integer",
+                  "description": "Y coordinate."
+                },
+                "z": {
+                  "type": "integer",
+                  "description": "Z coordinate."
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "to": {
+          "description": "Second corner of the inclusive mine/farm area.",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "description": "X coordinate."
+                },
+                "y": {
+                  "type": "integer",
+                  "description": "Y coordinate."
+                },
+                "z": {
+                  "type": "integer",
+                  "description": "Z coordinate."
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "radius": {
+          "description": "Horizontal search radius if no corners are given (mine/farm). Default 12.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 24 }, { "type": "string", "const": "" }]
+        },
+        "count": {
+          "description": "Maximum blocks mined or crops tended/harvested; default 16.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 128 }, { "type": "string", "const": "" }]
+        },
+        "crop": {
+          "type": "string",
+          "description": "Crop to grow or harvest (farm); omit to harvest all supported crops.",
+          "enum": [
+            "wheat",
+            "carrots",
+            "potatoes",
+            "beetroots",
+            "nether_wart",
+            ""
+          ]
+        },
+        "farm_mode": {
+          "type": "string",
+          "description": "How to farm. harvest only breaks mature crops; replant also plants or replaces them; till also prepares suitable soil. Default harvest.",
+          "enum": [
+            "harvest",
+            "replant",
+            "till",
+            ""
+          ]
+        },
+        "entity_uuid": {
+          "type": "string",
+          "description": "Loaded entity to follow (required for follow)."
+        },
+        "distance": {
+          "description": "Follow distance in blocks; default 3.",
+          "oneOf": [{ "type": "number", "minimum": 1.5, "maximum": 16 }, { "type": "string", "const": "" }]
+        },
+        "duration_ticks": {
+          "description": "Active follow duration; default 600. Paused ticks are excluded.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 24000 }, { "type": "string", "const": "" }]
+        },
+        "timeout_ticks": {
+          "description": "Task tick limit excluding pauses. Default depends on the action.",
+          "oneOf": [{ "type": "integer", "minimum": 1, "maximum": 24000 }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "record": false,
+    "recordActions": [
+      "move_to",
+      "tunnel",
+      "farm",
+      "mine",
+      "follow",
+      "surface",
+      "elytra"
+    ],
+    "actionArguments": {
+      "move_to": ["position", "timeout_ticks"],
+      "elytra": ["position", "timeout_ticks"],
+      "tunnel": ["direction", "length", "timeout_ticks"],
+      "mine": ["from", "to", "radius", "block", "count", "timeout_ticks"],
+      "farm": ["from", "to", "radius", "crop", "count", "farm_mode", "timeout_ticks"],
+      "follow": ["entity_uuid", "distance", "duration_ticks", "timeout_ticks"],
+      "surface": ["timeout_ticks"]
+    }
+  },
+  {
+    "name": "replay_start",
+    "description": "Start replaying a version 1 recording. Poll replay_status for per-step results. The mod stops on the first failing step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recording": {
+          "type": "object",
+          "description": "A version 1 recording JSON object."
+        },
+        "allow_dimension_change": {
+          "description": "Allow level or player changes during replay instead of failing immediately. Default false.",
+          "oneOf": [{ "type": "boolean" }, { "type": "string", "const": "" }]
+        }
+      },
+      "required": [
+        "recording"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "replay_status",
+    "description": "Read the current or most recent replay report.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "replay_cancel",
+    "description": "Cancel the currently running replay, if any.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": false
+  }
+]

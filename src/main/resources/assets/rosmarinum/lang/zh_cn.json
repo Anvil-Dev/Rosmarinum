@@ -1,1 +1,9 @@
-{}
+{
+  "rosmarinum.configuration.title": "迷迭香配置",
+  "rosmarinum.configuration.section.rosmarinum.client.toml": "迷迭香客户端配置",
+  "rosmarinum.configuration.section.rosmarinum.client.toml.title": "迷迭香客户端配置",
+  "rosmarinum.configuration.enabled": "启用本地 MCP 服务",
+  "rosmarinum.configuration.enabled.tooltip": "在 127.0.0.1 上启动本地 HTTP MCP 服务，用于客户端观测、自动化任务与录制重放测试。",
+  "rosmarinum.configuration.port": "MCP 服务端口",
+  "rosmarinum.configuration.port.tooltip": "本地 MCP 服务监听端口（填 0 将分配临时端口并写入 config/rosmarinum/mcp-port）。启动参数 -Drosmarinum.port 优先于此配置。"
+}

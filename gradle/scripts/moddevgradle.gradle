@@ -12,6 +12,10 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            def rosmarinumPort = project.providers.gradleProperty('rosmarinumPort')
+            if (rosmarinumPort.present) {
+                systemProperty 'rosmarinum.port', rosmarinumPort.get()
+            }
         }
 
         server {

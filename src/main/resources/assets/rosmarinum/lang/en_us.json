@@ -1,1 +1,9 @@
-{}
+{
+  "rosmarinum.configuration.title": "Rosmarinum Configuration",
+  "rosmarinum.configuration.section.rosmarinum.client.toml": "Rosmarinum Client Config",
+  "rosmarinum.configuration.section.rosmarinum.client.toml.title": "Rosmarinum Client Config",
+  "rosmarinum.configuration.enabled": "Enable Local MCP Server",
+  "rosmarinum.configuration.enabled.tooltip": "Start the local HTTP MCP server on 127.0.0.1 for client observation, automation, and replay testing.",
+  "rosmarinum.configuration.port": "MCP Server Port",
+  "rosmarinum.configuration.port.tooltip": "Local TCP port for the MCP server (0 allocates an ephemeral port and writes config/rosmarinum/mcp-port). Overridden by -Drosmarinum.port."
+}
