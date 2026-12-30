@@ -59,10 +59,10 @@ Rosmarinum 在 Minecraft 客户端内嵌一个仅监听回环地址（`127.0.0.1
 
 ## 环境信息
 
-- Minecraft：`26.4.1`
-- NeoForge：`26.4.1.7-beta`
+- Minecraft：`26.3`
+- NeoForge：`26.3.0.113`
 - Java：`25`
-- AnvilLib：`2.0.1+snapshot.825`
+- AnvilLib：`2.0.1+snapshot.826`
 - Mod ID：`rosmarinum`
 
 ## 开发指南
