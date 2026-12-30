@@ -7,6 +7,7 @@ import dev.anvilcraft.lib.v2.config.ConfigManager;
 import dev.anvilcraft.resource.rosmarinum.Rosmarinum;
 import dev.anvilcraft.resource.rosmarinum.mcp.GameBridge;
 import dev.anvilcraft.resource.rosmarinum.mcp.McpServer;
+import dev.anvilcraft.resource.rosmarinum.mcp.Platform;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
@@ -280,7 +281,7 @@ public final class RosmarinumClient {
                 return 1;
             }))
             .then(Commands.literal("replay").then(Commands.argument("name", StringArgumentType.word())
-                .suggests((context, builder) -> {
+                .suggests(Platform.suggestions(builder -> {
                     Path replays = DATA_DIR.resolve("replays");
                     if (Files.isDirectory(replays)) {
                         try (Stream<Path> files = Files.list(replays)) {
@@ -295,8 +296,7 @@ public final class RosmarinumClient {
                             Rosmarinum.LOGGER.debug("Failed to list replays for command suggestion", failure);
                         }
                     }
-                    return builder.buildFuture();
-                })
+                }))
                 .executes(context -> {
                     GameBridge current = bridge;
                     if (current == null) {
