@@ -1,20 +1,28 @@
 package dev.anvilcraft.resource.rosmarinum.client;
 
-import dev.anvilcraft.lib.v2.config.BoundedDiscrete;
-import dev.anvilcraft.lib.v2.config.Comment;
-import dev.anvilcraft.lib.v2.config.Config;
-import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * 迷迭香客户端配置，通过 AnvilLib Config 生成配置文件与游戏内配置界面。
+ * 迷迭香客户端配置，使用 NeoForge 原生 ModConfigSpec 生成 config/rosmarinum-client.toml。
  */
-@Config(name = "rosmarinum", type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)
-public class RosmarinumClientConfig {
-    @Comment("Start the local HTTP MCP server on 127.0.0.1 for client observation, automation, and replay testing.")
-    public boolean enabled = true;
+public final class RosmarinumClientConfig {
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.IntValue PORT;
 
-    @Comment("Local TCP port for the MCP server (0 allocates an ephemeral port and writes config/rosmarinum/mcp-port). Overridden by -Drosmarinum.port.")
-    @BoundedDiscrete(min = 0, max = 65535)
-    public int port = 4723;
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ENABLED = builder
+            .comment("Start the local HTTP MCP server on 127.0.0.1 for client observation, automation, and replay testing.")
+            .translation("rosmarinum.configuration.enabled")
+            .define("enabled", true);
+        PORT = builder
+            .comment("Local TCP port for the MCP server (0 allocates an ephemeral port and writes config/rosmarinum/mcp-port). Overridden by -Drosmarinum.port.")
+            .translation("rosmarinum.configuration.port")
+            .defineInRange("port", 4723, 0, 65535);
+        SPEC = builder.build();
+    }
+
+    private RosmarinumClientConfig() {
+    }
 }

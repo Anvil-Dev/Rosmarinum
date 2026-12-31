@@ -18,7 +18,7 @@ Rosmarinum (rosemary) traditionally symbolizes remembrance and recall. The mod c
 
 ## Client Configuration
 
-Client configuration is managed through AnvilLib Config (`rosmarinum`, `ModConfig.Type.CLIENT`, stored in `config/rosmarinum-client.toml`):
+Client configuration is managed through NeoForge `ModConfigSpec` (`ModConfig.Type.CLIENT`, stored in `config/rosmarinum-client.toml`) with the native `ConfigurationScreen`:
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -62,7 +62,6 @@ You can override the configured port with `-Drosmarinum.port=<port>` or Gradle p
 - Minecraft: `26.4.1`
 - NeoForge: `26.4.1.7-beta`
 - Java: `25`
-- AnvilLib: `2.0.1+snapshot.825`
 - Mod ID: `rosmarinum`
 
 ## Development

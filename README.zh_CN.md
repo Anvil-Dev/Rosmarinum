@@ -18,7 +18,7 @@ Rosmarinum 在 Minecraft 客户端内嵌一个仅监听回环地址（`127.0.0.1
 
 ## 客户端配置
 
-客户端配置通过 AnvilLib Config 管理（`rosmarinum`，`ModConfig.Type.CLIENT`，配置文件位于 `config/rosmarinum-client.toml`）：
+客户端配置通过 NeoForge 原生 `ModConfigSpec`（`ModConfig.Type.CLIENT`，配置文件位于 `config/rosmarinum-client.toml`）和 `ConfigurationScreen` 管理：
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -62,7 +62,6 @@ Rosmarinum 在 Minecraft 客户端内嵌一个仅监听回环地址（`127.0.0.1
 - Minecraft：`26.4.1`
 - NeoForge：`26.4.1.7-beta`
 - Java：`25`
-- AnvilLib：`2.0.1+snapshot.825`
 - Mod ID：`rosmarinum`
 
 ## 开发指南
