@@ -1,6 +1,7 @@
 dependencies {
     implementation libs.anvillib
     jarJar libs.anvillib
+    compileOnly libs.jspecify
 
     testImplementation platform(libs.junitBom)
     testImplementation 'org.junit.jupiter:junit-jupiter'
