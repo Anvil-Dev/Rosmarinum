@@ -13,10 +13,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.neoforged.neoforge.client.ClientHooks;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -51,6 +53,50 @@ public final class Platform {
 
     static boolean isVisible(AbstractWidget widget) {
         return widget.isVisible();
+    }
+
+    static void moveMouse(Minecraft client, Screen screen, double guiX, double guiY) {
+        var window = client.getWindow();
+        int guiWidth = Math.max(1, window.getGuiScaledWidth());
+        int guiHeight = Math.max(1, window.getGuiScaledHeight());
+        double rawX = guiX * window.getScreenWidth() / guiWidth;
+        double rawY = guiY * window.getScreenHeight() / guiHeight;
+        client.mouseHandler.onMove(window.handle(), rawX, rawY, 0, 0);
+        screen.mouseMoved(guiX, guiY);
+    }
+
+    static void pressScreen(Screen screen, MouseButtonEvent event, boolean doubleClick) {
+        screen.afterMouseAction();
+        boolean handled = ClientHooks.onScreenMouseClickedPre(screen, event, doubleClick);
+        if (!handled) {
+            handled = screen.mouseClicked(event, doubleClick);
+            ClientHooks.onScreenMouseClickedPost(screen, event, doubleClick, handled);
+        }
+    }
+
+    static void releaseScreen(Screen screen, MouseButtonEvent event) {
+        boolean handled = ClientHooks.onScreenMouseReleasedPre(screen, event);
+        if (!handled) {
+            handled = screen.mouseReleased(event);
+            ClientHooks.onScreenMouseReleasedPost(screen, event, handled);
+        }
+    }
+
+    static void dragScreen(Screen screen, MouseButtonEvent event, double dx, double dy) {
+        if (!ClientHooks.onScreenMouseDragPre(screen, event, dx, dy)) {
+            if (!screen.mouseDragged(event, dx, dy)) {
+                ClientHooks.onScreenMouseDragPost(screen, event, dx, dy);
+            }
+        }
+    }
+
+    static void scrollScreen(Minecraft client, Screen screen, double guiX, double guiY, double scrollY) {
+        if (!ClientHooks.onScreenMouseScrollPre(client.mouseHandler, screen, 0, scrollY)) {
+            if (!screen.mouseScrolled(guiX, guiY, 0, scrollY)) {
+                ClientHooks.onScreenMouseScrollPost(client.mouseHandler, screen, 0, scrollY);
+            }
+        }
+        screen.afterMouseAction();
     }
 
     public static SuggestionProvider<CommandSourceStack> suggestions(Consumer<SuggestionsBuilder> populator) {

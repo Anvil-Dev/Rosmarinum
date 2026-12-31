@@ -493,7 +493,7 @@
   },
   {
     "name": "mouse_input",
-    "description": "Click at GUI-scaled coordinates, drag, or scroll. World clicks use the crosshair. Coordinates are required for GUI operations.",
+    "description": "Move the cursor, click, drag, or scroll at GUI-scaled coordinates. World clicks use the crosshair. Coordinates are required for GUI operations.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -503,7 +503,8 @@
           "enum": [
             "click",
             "drag",
-            "scroll"
+            "scroll",
+            "move"
           ]
         },
         "button": {
@@ -552,7 +553,8 @@
     "actionArguments": {
       "click": ["button", "x", "y", "ticks", "modifiers"],
       "drag": ["button", "x", "y", "to_x", "to_y", "modifiers"],
-      "scroll": ["x", "y", "scroll"]
+      "scroll": ["x", "y", "scroll"],
+      "move": ["x", "y"]
     }
   },
   {

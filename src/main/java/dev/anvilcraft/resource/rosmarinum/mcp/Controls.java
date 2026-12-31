@@ -3,6 +3,7 @@ package dev.anvilcraft.resource.rosmarinum.mcp;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
+import java.util.function.LongSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -10,12 +11,17 @@ import net.minecraft.client.input.MouseButtonInfo;
 import org.jspecify.annotations.Nullable;
 
 final class Controls {
+    private static final int HOVER_FRAME_FALLBACK_TICKS = 2;
+    private static final int DRAG_STEPS = 4;
+
     private final Minecraft client;
     private final GameUi ui;
+    private final LongSupplier frames;
 
-    Controls(Minecraft client, GameUi ui) {
+    Controls(Minecraft client, GameUi ui, LongSupplier frames) {
         this.client = client;
         this.ui = ui;
+        this.frames = frames;
     }
 
     GameBridge.GameTask key(Arguments args) {
@@ -111,25 +117,42 @@ final class Controls {
         }
         var mouse = mouseButton(args.integer("button", 0), args.integer("modifiers", 0));
         boolean doubleClick = args.bool("double_click", false);
-        clickScreen(layout.screen(), mouse, control.x() + control.width() / 2d, control.y() + control.height() / 2d, null, doubleClick);
-        return GameBridge.after(2, control.json());
+        return clickScreenTask(
+            layout.screen(),
+            mouse,
+            control.x() + control.width() / 2d,
+            control.y() + control.height() / 2d,
+            doubleClick,
+            control.json()
+        );
     }
 
     GameBridge.GameTask mouse(Arguments args) {
         Screen screen = Platform.screen(client);
         String action = args.text("action");
-        var mouse = mouseButton(args.integer("button", 0), action.equals("scroll") ? 0 : args.integer("modifiers", 0));
+        var mouse = mouseButton(
+            args.integer("button", 0),
+            action.equals("scroll") || action.equals("move") ? 0 : args.integer("modifiers", 0)
+        );
+        if (action.equals("move")) {
+            if (screen == null) {
+                throw new IllegalStateException("Mouse moving requires an open screen");
+            }
+            requirePosition(screen, args, "x", "y");
+            return moveScreenTask(screen, args.number("x"), args.number("y"));
+        }
         if (action.equals("scroll")) {
             if (!args.has("scroll")) {
                 throw new IllegalArgumentException("scroll is required");
             }
             if (screen == null) {
                 client.mouseHandler.onScroll(client.getWindow().handle(), 0, args.number("scroll"));
-            } else {
-                requirePosition(screen, args, "x", "y");
-                screen.mouseScrolled(args.number("x"), args.number("y"), 0, args.number("scroll"));
+                return GameBridge.after(2, new JsonObject());
             }
-        } else if (screen == null) {
+            requirePosition(screen, args, "x", "y");
+            return scrollScreenTask(screen, args.number("x"), args.number("y"), args.number("scroll"));
+        }
+        if (screen == null) {
             if (!action.equals("click")) {
                 throw new IllegalStateException("Mouse dragging requires an open screen");
             }
@@ -149,14 +172,20 @@ final class Controls {
                     client.mouseHandler.onButton(window, mouse, InputConstants.RELEASE);
                 }
             };
-        } else {
-            requirePosition(screen, args, "x", "y");
-            if (action.equals("drag")) {
-                requirePosition(screen, args, "to_x", "to_y");
-            }
-            clickScreen(screen, mouse, args.number("x"), args.number("y"), action.equals("drag") ? args : null, false);
         }
-        return GameBridge.after(2, new JsonObject());
+        requirePosition(screen, args, "x", "y");
+        if (action.equals("drag")) {
+            requirePosition(screen, args, "to_x", "to_y");
+            return dragScreenTask(
+                screen,
+                mouse,
+                args.number("x"),
+                args.number("y"),
+                args.number("to_x"),
+                args.number("to_y")
+            );
+        }
+        return clickScreenTask(screen, mouse, args.number("x"), args.number("y"), false, new JsonObject());
     }
 
     private static int modifiers(int portable) {
@@ -196,39 +225,175 @@ final class Controls {
         }
     }
 
-    private void clickScreen(
+    private GameBridge.GameTask moveScreenTask(Screen screen, double x, double y) {
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                return ToolResult.ok(new JsonObject());
+            }
+        };
+    }
+
+    private GameBridge.GameTask scrollScreenTask(Screen screen, double x, double y, double scroll) {
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+            int settleRemaining = -1;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (settleRemaining >= 0) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(new JsonObject()) : null;
+                }
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                Platform.scrollScreen(client, screen, x, y, scroll);
+                settleRemaining = 2;
+                return null;
+            }
+        };
+    }
+
+    private GameBridge.GameTask clickScreenTask(
         Screen screen,
         MouseButtonInfo mouse,
         double x,
         double y,
-        @Nullable Arguments drag,
-        boolean doubleClick
+        boolean doubleClick,
+        JsonObject response
     ) {
-        var event = new MouseButtonEvent(x, y, mouse);
-        screen.mouseMoved(x, y);
-        screen.mouseClicked(event, doubleClick);
-        if (Platform.screen(client) != screen) {
-            return;
-        }
-        if (drag != null) {
-            double toX = drag.number("to_x");
-            double toY = drag.number("to_y");
+        // 先更新 MouseHandler 坐标并等待至少一帧渲染，确保依赖每帧 render hitTest 的界面（如 LDLib2）更新悬停目标。
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+            int settleRemaining = -1;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (settleRemaining >= 0) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(response) : null;
+                }
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(response);
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                var event = new MouseButtonEvent(x, y, mouse);
+                Platform.pressScreen(screen, event, doubleClick);
+                if (Platform.screen(client) == screen) {
+                    Platform.releaseScreen(screen, event);
+                }
+                settleRemaining = 2;
+                return null;
+            }
+        };
+    }
+
+    private GameBridge.GameTask dragScreenTask(
+        Screen screen,
+        MouseButtonInfo mouse,
+        double x,
+        double y,
+        double toX,
+        double toY
+    ) {
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int stage;
+            int waitedTicks;
+            int step;
             double prevX = x;
             double prevY = y;
-            for (int step = 1; step <= 4; step++) {
-                double frac = step / 4d;
-                double curX = x + (toX - x) * frac;
-                double curY = y + (toY - y) * frac;
-                screen.mouseDragged(new MouseButtonEvent(curX, curY, mouse), curX - prevX, curY - prevY);
-                prevX = curX;
-                prevY = curY;
+            long releaseFrame;
+            int settleRemaining;
+            boolean pressed;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (stage == 3) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(new JsonObject()) : null;
+                }
                 if (Platform.screen(client) != screen) {
-                    return;
+                    pressed = false;
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (stage == 0) {
+                    waitedTicks++;
+                    if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                        return null;
+                    }
+                    Platform.moveMouse(client, screen, x, y);
+                    Platform.pressScreen(screen, new MouseButtonEvent(x, y, mouse), false);
+                    pressed = Platform.screen(client) == screen;
+                    if (!pressed) {
+                        return ToolResult.ok(new JsonObject());
+                    }
+                    stage = 1;
+                    return null;
+                }
+                if (stage == 1) {
+                    step++;
+                    double frac = step / (double) DRAG_STEPS;
+                    double curX = x + (toX - x) * frac;
+                    double curY = y + (toY - y) * frac;
+                    Platform.moveMouse(client, screen, curX, curY);
+                    Platform.dragScreen(screen, new MouseButtonEvent(curX, curY, mouse), curX - prevX, curY - prevY);
+                    prevX = curX;
+                    prevY = curY;
+                    if (Platform.screen(client) != screen) {
+                        pressed = false;
+                        return ToolResult.ok(new JsonObject());
+                    }
+                    if (step >= DRAG_STEPS) {
+                        releaseFrame = frames.getAsLong();
+                        waitedTicks = 0;
+                        stage = 2;
+                    }
+                    return null;
+                }
+                waitedTicks++;
+                if (frames.getAsLong() <= releaseFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, toX, toY);
+                Platform.releaseScreen(screen, new MouseButtonEvent(toX, toY, mouse));
+                pressed = false;
+                settleRemaining = 2;
+                stage = 3;
+                return null;
+            }
+
+            @Override
+            public void close() {
+                if (pressed && Platform.screen(client) == screen) {
+                    pressed = false;
+                    Platform.releaseScreen(screen, new MouseButtonEvent(prevX, prevY, mouse));
                 }
             }
-            screen.mouseReleased(new MouseButtonEvent(toX, toY, mouse));
-        } else {
-            screen.mouseReleased(event);
-        }
+        };
     }
 }

@@ -144,6 +144,18 @@ final class ToolCatalogTest {
         assertTrue(click.has("ticks"));
         assertTrue(click.has("modifiers"));
         assertFalse(click.has("scroll"));
+
+        var move = new JsonObject();
+        move.addProperty("action", "move");
+        move.addProperty("x", 120);
+        move.addProperty("y", 64);
+        move.addProperty("button", 0);
+        move.addProperty("scroll", -2);
+        ToolCatalog.validate("mouse_input", move);
+        assertTrue(move.has("x"));
+        assertTrue(move.has("y"));
+        assertFalse(move.has("button"));
+        assertFalse(move.has("scroll"));
     }
 
     @Test
