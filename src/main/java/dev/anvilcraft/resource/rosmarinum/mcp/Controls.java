@@ -61,8 +61,8 @@ final class Controls {
         boolean submit = args.bool("submit", false);
         long window = client.getWindow().getWindow();
         if (clear) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.PRESS, InputConstants.MOD_CONTROL);
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.RELEASE, InputConstants.MOD_CONTROL);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.PRESS, GLFW.GLFW_MOD_CONTROL);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.RELEASE, GLFW.GLFW_MOD_CONTROL);
             client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.PRESS, 0);
             client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.RELEASE, 0);
         }
@@ -165,7 +165,7 @@ final class Controls {
             result |= GLFW.GLFW_MOD_SHIFT;
         }
         if ((portable & 2) != 0) {
-            result |= InputConstants.MOD_CONTROL;
+            result |= GLFW.GLFW_MOD_CONTROL;
         }
         if ((portable & 4) != 0) {
             result |= GLFW.GLFW_MOD_ALT;
@@ -204,60 +204,39 @@ final class Controls {
         @Nullable Arguments drag,
         boolean doubleClick
     ) {
-        screen.mouseMoved(x, y);
-        // 1.21.1 界面点击事件无修饰键参数，临时以键盘按键事件保持与原版 hasShiftDown 等判断一致。
-        long window = client.getWindow().getWindow();
         if (mods != 0) {
-            setModifierKeys(window, mods, InputConstants.PRESS);
+            throw new IllegalArgumentException(
+                "Minecraft 1.21.1 screen mouse events do not accept modifier flags; use mc_window_driver.ps1 for Shift/Ctrl clicks"
+            );
         }
-        try {
+        screen.mouseMoved(x, y);
+        screen.mouseClicked(x, y, buttonCode);
+        if (doubleClick && drag == null && Platform.screen(client) == screen) {
+            screen.mouseReleased(x, y, buttonCode);
             screen.mouseClicked(x, y, buttonCode);
-            if (doubleClick && drag == null && Platform.screen(client) == screen) {
-                screen.mouseReleased(x, y, buttonCode);
-                screen.mouseClicked(x, y, buttonCode);
-            }
-            if (Platform.screen(client) != screen) {
-                return;
-            }
-            if (drag != null) {
-                double toX = drag.number("to_x");
-                double toY = drag.number("to_y");
-                double prevX = x;
-                double prevY = y;
-                for (int step = 1; step <= 4; step++) {
-                    double frac = step / 4d;
-                    double curX = x + (toX - x) * frac;
-                    double curY = y + (toY - y) * frac;
-                    screen.mouseDragged(curX, curY, buttonCode, curX - prevX, curY - prevY);
-                    prevX = curX;
-                    prevY = curY;
-                    if (Platform.screen(client) != screen) {
-                        return;
-                    }
+        }
+        if (Platform.screen(client) != screen) {
+            return;
+        }
+        if (drag != null) {
+            double toX = drag.number("to_x");
+            double toY = drag.number("to_y");
+            double prevX = x;
+            double prevY = y;
+            for (int step = 1; step <= 4; step++) {
+                double frac = step / 4d;
+                double curX = x + (toX - x) * frac;
+                double curY = y + (toY - y) * frac;
+                screen.mouseDragged(curX, curY, buttonCode, curX - prevX, curY - prevY);
+                prevX = curX;
+                prevY = curY;
+                if (Platform.screen(client) != screen) {
+                    return;
                 }
-                screen.mouseReleased(toX, toY, buttonCode);
-            } else {
-                screen.mouseReleased(x, y, buttonCode);
             }
-        } finally {
-            if (mods != 0) {
-                setModifierKeys(window, mods, InputConstants.RELEASE);
-            }
-        }
-    }
-
-    private void setModifierKeys(long window, int mods, int action) {
-        if ((mods & GLFW.GLFW_MOD_SHIFT) != 0) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_LSHIFT, 0, action, mods);
-        }
-        if ((mods & InputConstants.MOD_CONTROL) != 0) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_LCONTROL, 0, action, mods);
-        }
-        if ((mods & GLFW.GLFW_MOD_ALT) != 0) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_LALT, 0, action, mods);
-        }
-        if ((mods & GLFW.GLFW_MOD_SUPER) != 0) {
-            client.keyboardHandler.keyPress(window, GLFW.GLFW_KEY_LEFT_SUPER, 0, action, mods);
+            screen.mouseReleased(toX, toY, buttonCode);
+        } else {
+            screen.mouseReleased(x, y, buttonCode);
         }
     }
 }
