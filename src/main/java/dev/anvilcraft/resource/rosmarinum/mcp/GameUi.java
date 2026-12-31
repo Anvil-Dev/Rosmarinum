@@ -244,26 +244,30 @@ final class GameUi {
             Layout layout = request.group == null ? null : layout(request.group);
             int guiWidth = client.getWindow().getGuiScaledWidth();
             int guiHeight = client.getWindow().getGuiScaledHeight();
-            Screenshot.takeScreenshot(Platform.renderTarget(client), nativeImage -> {
-                try (nativeImage) {
-                    if (request.image.isDone()) {
-                        return;
-                    }
-                    int width = nativeImage.getWidth();
-                    int height = nativeImage.getHeight();
-                    int[] pixels = nativeImage.getPixels();
-                    CompletableFuture.supplyAsync(() -> encode(pixels, width, height, guiWidth, guiHeight, layout))
-                        .whenComplete((result, error) -> {
-                            if (error == null) {
-                                request.image.complete(result);
-                            } else {
-                                request.image.completeExceptionally(error);
-                            }
-                        });
-                } catch (RuntimeException failure) {
-                    request.image.completeExceptionally(failure);
+            try (var nativeImage = Screenshot.takeScreenshot(Platform.renderTarget(client))) {
+                if (request.image.isDone()) {
+                    return;
                 }
-            });
+                int width = nativeImage.getWidth();
+                int height = nativeImage.getHeight();
+                int[] abgr = nativeImage.getPixelsRGBA();
+                int[] pixels = new int[abgr.length];
+                for (int i = 0; i < abgr.length; i++) {
+                    int value = abgr[i];
+                    int r = value & 0xFF;
+                    int g = (value >> 8) & 0xFF;
+                    int b = (value >> 16) & 0xFF;
+                    pixels[i] = (r << 16) | (g << 8) | b;
+                }
+                CompletableFuture.supplyAsync(() -> encode(pixels, width, height, guiWidth, guiHeight, layout))
+                    .whenComplete((result, error) -> {
+                        if (error == null) {
+                            request.image.complete(result);
+                        } else {
+                            request.image.completeExceptionally(error);
+                        }
+                    });
+            }
         } catch (RuntimeException failure) {
             request.image.completeExceptionally(failure);
         }

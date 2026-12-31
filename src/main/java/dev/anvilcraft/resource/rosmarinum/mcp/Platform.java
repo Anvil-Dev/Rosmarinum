@@ -8,9 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.CommandSourceStack;
 import org.jspecify.annotations.Nullable;
 
@@ -27,7 +24,7 @@ public final class Platform {
 
     static void returnToTitle(Minecraft client) {
         if (client.level != null || client.getConnection() != null) {
-            client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+            client.disconnect();
         }
         client.setScreen(new TitleScreen());
     }
@@ -37,11 +34,13 @@ public final class Platform {
     }
 
     static boolean charTyped(Minecraft client, Screen screen, int codePoint) {
-        return screen.charTyped(new CharacterEvent(codePoint, 0));
-    }
-
-    static KeyEvent keyEvent(int key, int scancode, int modifiers) {
-        return new KeyEvent(key, scancode, modifiers);
+        boolean handled = false;
+        for (char ch : Character.toChars(codePoint)) {
+            if (screen.charTyped(ch, 0)) {
+                handled = true;
+            }
+        }
+        return handled;
     }
 
     static boolean isVisible(AbstractWidget widget) {

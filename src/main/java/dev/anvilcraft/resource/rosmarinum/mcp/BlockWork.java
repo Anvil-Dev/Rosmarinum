@@ -40,12 +40,12 @@ final class BlockWork {
         if (!player.onGround()) {
             throw new IllegalStateException("Start block work on the ground");
         }
-        this.originalSlot = player.getInventory().getSelectedSlot();
+        this.originalSlot = player.getInventory().selected;
     }
 
     void restoreSlot() {
         if (client.player == player) {
-            player.getInventory().setSelectedSlot(originalSlot);
+            player.getInventory().selected = originalSlot;
         }
     }
 
@@ -100,7 +100,7 @@ final class BlockWork {
     boolean select(Predicate<ItemStack> filter) {
         for (int slot = 0; slot < 9; slot++) {
             if (filter.test(player.getInventory().getItem(slot))) {
-                player.getInventory().setSelectedSlot(slot);
+                player.getInventory().selected = slot;
                 return true;
             }
         }
@@ -132,7 +132,7 @@ final class BlockWork {
                 continue;
             }
             float speed = stack.getDestroySpeed(state);
-            if (speed > best || (speed == best && index == player.getInventory().getSelectedSlot())) {
+            if (speed > best || (speed == best && index == player.getInventory().selected)) {
                 slot = index;
                 best = speed;
             }
@@ -140,7 +140,7 @@ final class BlockWork {
         if (slot == -1) {
             throw new IllegalStateException("No hotbar tool can harvest " + state.getBlock().getName().getString());
         }
-        player.getInventory().setSelectedSlot(slot);
+        player.getInventory().selected = slot;
     }
 
     Map<Item, Integer> inventoryCounts() {

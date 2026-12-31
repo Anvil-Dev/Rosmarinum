@@ -165,16 +165,16 @@ final class ElytraPath implements GameBridge.GameTask {
             return client.gameMode.useItem(player, InteractionHand.OFF_HAND).consumesAction();
         }
         var inventory = player.getInventory();
-        int previous = inventory.getSelectedSlot();
+        int previous = inventory.selected;
         for (int slot = 0; slot < 9; slot++) {
             if (!inventory.getItem(slot).is(Items.FIREWORK_ROCKET)) {
                 continue;
             }
-            inventory.setSelectedSlot(slot);
+            inventory.selected = slot;
             try {
                 return client.gameMode.useItem(player, InteractionHand.MAIN_HAND).consumesAction();
             } finally {
-                inventory.setSelectedSlot(previous);
+                inventory.selected = previous;
             }
         }
         return false;

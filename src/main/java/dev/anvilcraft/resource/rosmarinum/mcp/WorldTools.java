@@ -90,7 +90,7 @@ final class WorldTools {
 
     JsonObject status() {
         var result = new JsonObject();
-        result.addProperty("minecraft", SharedConstants.getCurrentVersion().name());
+        result.addProperty("minecraft", SharedConstants.getCurrentVersion().getName());
         result.addProperty("in_world", client.level != null && client.player != null);
         result.addProperty("screen", GameUi.screenId(Platform.screen(client)));
         if (client.level != null) {
@@ -100,7 +100,7 @@ final class WorldTools {
     }
 
     String dimension() {
-        return level().dimension().identifier().toString();
+        return level().dimension().location().toString();
     }
 
     ClientLevel level() {
@@ -123,7 +123,7 @@ final class WorldTools {
         if (slot < 0 || slot > 8) {
             throw new IllegalArgumentException("slot must be between 0 and 8");
         }
-        player.getInventory().setSelectedSlot(slot);
+        player.getInventory().selected = slot;
         var stack = player.getInventory().getItem(slot);
         var result = stackSummary(stack);
         result.addProperty("slot", slot);
@@ -310,7 +310,7 @@ final class WorldTools {
         result.addProperty("on_fire", player.isOnFire());
         result.addProperty("air_supply", player.getAirSupply());
         result.addProperty("max_air_supply", player.getMaxAirSupply());
-        result.addProperty("selected_slot", player.getInventory().getSelectedSlot());
+        result.addProperty("selected_slot", player.getInventory().selected);
         if (client.gameMode != null) {
             result.addProperty("game_mode", client.gameMode.getPlayerMode().getName());
         }

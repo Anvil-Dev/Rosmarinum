@@ -5,9 +5,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 final class Controls {
     private final Minecraft client;
@@ -34,9 +33,9 @@ final class Controls {
             throw new IllegalArgumentException("Unknown keyboard key " + args.text("key"));
         }
         int ticks = args.integer("ticks", 1);
-        var event = Platform.keyEvent(code, 0, modifiers(args.integer("modifiers", 0)));
-        long window = client.getWindow().handle();
-        client.keyboardHandler.keyPress(window, InputConstants.PRESS, event);
+        int mods = modifiers(args.integer("modifiers", 0));
+        long window = client.getWindow().getWindow();
+        client.keyboardHandler.keyPress(window, code, 0, InputConstants.PRESS, mods);
         return new GameBridge.GameTask() {
             int remaining = ticks;
 
@@ -47,7 +46,7 @@ final class Controls {
 
             @Override
             public void close() {
-                client.keyboardHandler.keyPress(window, InputConstants.RELEASE, event);
+                client.keyboardHandler.keyPress(window, code, 0, InputConstants.RELEASE, mods);
             }
         };
     }
@@ -60,14 +59,12 @@ final class Controls {
         String text = args.text("text");
         boolean clear = args.bool("clear", false);
         boolean submit = args.bool("submit", false);
-        long window = client.getWindow().handle();
+        long window = client.getWindow().getWindow();
         if (clear) {
-            var selectAll = Platform.keyEvent(InputConstants.KEY_A, 0, InputConstants.MOD_CONTROL);
-            client.keyboardHandler.keyPress(window, InputConstants.PRESS, selectAll);
-            client.keyboardHandler.keyPress(window, InputConstants.RELEASE, selectAll);
-            var backspace = Platform.keyEvent(InputConstants.KEY_BACKSPACE, 0, 0);
-            client.keyboardHandler.keyPress(window, InputConstants.PRESS, backspace);
-            client.keyboardHandler.keyPress(window, InputConstants.RELEASE, backspace);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.PRESS, InputConstants.MOD_CONTROL);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.RELEASE, InputConstants.MOD_CONTROL);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.PRESS, 0);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.RELEASE, 0);
         }
         int handled = 0;
         for (int i = 0; i < text.length(); ) {
@@ -81,9 +78,8 @@ final class Controls {
             }
         }
         if (submit && Platform.screen(client) == screen) {
-            var enter = Platform.keyEvent(InputConstants.KEY_RETURN, 0, 0);
-            client.keyboardHandler.keyPress(window, InputConstants.PRESS, enter);
-            client.keyboardHandler.keyPress(window, InputConstants.RELEASE, enter);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.PRESS, 0);
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.RELEASE, 0);
         }
         var data = new JsonObject();
         data.addProperty("typed", text.codePointCount(0, text.length()));
@@ -109,22 +105,26 @@ final class Controls {
                 || !args.text("slot_signature").equals(control.contents().get("slot_signature").getAsString()))) {
             throw new IllegalStateException("The slot contents changed. Read the current container or take a new numbered screenshot.");
         }
-        var mouse = mouseButton(args.integer("button", 0), args.integer("modifiers", 0));
+        int buttonCode = mouseButtonCode(args.integer("button", 0));
+        int mods = modifiers(args.integer("modifiers", 0));
         boolean doubleClick = args.bool("double_click", false);
-        clickScreen(layout.screen(), mouse, control.x() + control.width() / 2d, control.y() + control.height() / 2d, null, doubleClick);
+        double centerX = control.x() + control.width() / 2d;
+        double centerY = control.y() + control.height() / 2d;
+        clickScreen(layout.screen(), buttonCode, mods, centerX, centerY, null, doubleClick);
         return GameBridge.after(2, control.json());
     }
 
     GameBridge.GameTask mouse(Arguments args) {
         Screen screen = Platform.screen(client);
         String action = args.text("action");
-        var mouse = mouseButton(args.integer("button", 0), action.equals("scroll") ? 0 : args.integer("modifiers", 0));
+        int buttonCode = mouseButtonCode(args.integer("button", 0));
+        int mods = action.equals("scroll") ? 0 : modifiers(args.integer("modifiers", 0));
         if (action.equals("scroll")) {
             if (!args.has("scroll")) {
                 throw new IllegalArgumentException("scroll is required");
             }
             if (screen == null) {
-                client.mouseHandler.onScroll(client.getWindow().handle(), 0, args.number("scroll"));
+                client.mouseHandler.onScroll(client.getWindow().getWindow(), 0, args.number("scroll"));
             } else {
                 requirePosition(screen, args, "x", "y");
                 screen.mouseScrolled(args.number("x"), args.number("y"), 0, args.number("scroll"));
@@ -134,8 +134,8 @@ final class Controls {
                 throw new IllegalStateException("Mouse dragging requires an open screen");
             }
             int ticks = args.integer("ticks", 1);
-            long window = client.getWindow().handle();
-            client.mouseHandler.onButton(window, mouse, InputConstants.PRESS);
+            long window = client.getWindow().getWindow();
+            client.mouseHandler.onPress(window, buttonCode, InputConstants.PRESS, mods);
             return new GameBridge.GameTask() {
                 int remaining = ticks;
 
@@ -146,7 +146,7 @@ final class Controls {
 
                 @Override
                 public void close() {
-                    client.mouseHandler.onButton(window, mouse, InputConstants.RELEASE);
+                    client.mouseHandler.onPress(window, buttonCode, InputConstants.RELEASE, mods);
                 }
             };
         } else {
@@ -154,7 +154,7 @@ final class Controls {
             if (action.equals("drag")) {
                 requirePosition(screen, args, "to_x", "to_y");
             }
-            clickScreen(screen, mouse, args.number("x"), args.number("y"), action.equals("drag") ? args : null, false);
+            clickScreen(screen, buttonCode, mods, args.number("x"), args.number("y"), action.equals("drag") ? args : null, false);
         }
         return GameBridge.after(2, new JsonObject());
     }
@@ -162,27 +162,26 @@ final class Controls {
     private static int modifiers(int portable) {
         int result = 0;
         if ((portable & 1) != 0) {
-            result |= InputConstants.MOD_SHIFT;
+            result |= GLFW.GLFW_MOD_SHIFT;
         }
         if ((portable & 2) != 0) {
             result |= InputConstants.MOD_CONTROL;
         }
         if ((portable & 4) != 0) {
-            result |= InputConstants.MOD_ALT;
+            result |= GLFW.GLFW_MOD_ALT;
         }
         if ((portable & 8) != 0) {
-            result |= InputConstants.MOD_SUPER;
+            result |= GLFW.GLFW_MOD_SUPER;
         }
         return result;
     }
 
-    private static MouseButtonInfo mouseButton(int button, int portableModifiers) {
-        int code = switch (button) {
+    private static int mouseButtonCode(int button) {
+        return switch (button) {
             case 1 -> InputConstants.MOUSE_BUTTON_RIGHT;
             case 2 -> InputConstants.MOUSE_BUTTON_MIDDLE;
             default -> InputConstants.MOUSE_BUTTON_LEFT;
         };
-        return new MouseButtonInfo(code, modifiers(portableModifiers));
     }
 
     private static void requirePosition(Screen screen, Arguments args, String xKey, String yKey) {
@@ -198,37 +197,67 @@ final class Controls {
 
     private void clickScreen(
         Screen screen,
-        MouseButtonInfo mouse,
+        int buttonCode,
+        int mods,
         double x,
         double y,
         @Nullable Arguments drag,
         boolean doubleClick
     ) {
-        var event = new MouseButtonEvent(x, y, mouse);
         screen.mouseMoved(x, y);
-        screen.mouseClicked(event, doubleClick);
-        if (Platform.screen(client) != screen) {
-            return;
+        // 1.21.1 界面点击事件无修饰键参数，临时以键盘按键事件保持与原版 hasShiftDown 等判断一致。
+        long window = client.getWindow().getWindow();
+        if (mods != 0) {
+            setModifierKeys(window, mods, InputConstants.PRESS);
         }
-        if (drag != null) {
-            double toX = drag.number("to_x");
-            double toY = drag.number("to_y");
-            double prevX = x;
-            double prevY = y;
-            for (int step = 1; step <= 4; step++) {
-                double frac = step / 4d;
-                double curX = x + (toX - x) * frac;
-                double curY = y + (toY - y) * frac;
-                screen.mouseDragged(new MouseButtonEvent(curX, curY, mouse), curX - prevX, curY - prevY);
-                prevX = curX;
-                prevY = curY;
-                if (Platform.screen(client) != screen) {
-                    return;
-                }
+        try {
+            screen.mouseClicked(x, y, buttonCode);
+            if (doubleClick && drag == null && Platform.screen(client) == screen) {
+                screen.mouseReleased(x, y, buttonCode);
+                screen.mouseClicked(x, y, buttonCode);
             }
-            screen.mouseReleased(new MouseButtonEvent(toX, toY, mouse));
-        } else {
-            screen.mouseReleased(event);
+            if (Platform.screen(client) != screen) {
+                return;
+            }
+            if (drag != null) {
+                double toX = drag.number("to_x");
+                double toY = drag.number("to_y");
+                double prevX = x;
+                double prevY = y;
+                for (int step = 1; step <= 4; step++) {
+                    double frac = step / 4d;
+                    double curX = x + (toX - x) * frac;
+                    double curY = y + (toY - y) * frac;
+                    screen.mouseDragged(curX, curY, buttonCode, curX - prevX, curY - prevY);
+                    prevX = curX;
+                    prevY = curY;
+                    if (Platform.screen(client) != screen) {
+                        return;
+                    }
+                }
+                screen.mouseReleased(toX, toY, buttonCode);
+            } else {
+                screen.mouseReleased(x, y, buttonCode);
+            }
+        } finally {
+            if (mods != 0) {
+                setModifierKeys(window, mods, InputConstants.RELEASE);
+            }
+        }
+    }
+
+    private void setModifierKeys(long window, int mods, int action) {
+        if ((mods & GLFW.GLFW_MOD_SHIFT) != 0) {
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_LSHIFT, 0, action, mods);
+        }
+        if ((mods & InputConstants.MOD_CONTROL) != 0) {
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_LCONTROL, 0, action, mods);
+        }
+        if ((mods & GLFW.GLFW_MOD_ALT) != 0) {
+            client.keyboardHandler.keyPress(window, InputConstants.KEY_LALT, 0, action, mods);
+        }
+        if ((mods & GLFW.GLFW_MOD_SUPER) != 0) {
+            client.keyboardHandler.keyPress(window, GLFW.GLFW_KEY_LEFT_SUPER, 0, action, mods);
         }
     }
 }

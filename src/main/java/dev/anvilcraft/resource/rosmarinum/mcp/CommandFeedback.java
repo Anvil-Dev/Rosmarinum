@@ -21,7 +21,7 @@ final class CommandFeedback {
 
     static String command(Arguments args) {
         String raw = args.text("command");
-        if (!raw.codePoints().allMatch(StringUtil::isAllowedChatCharacter)) {
+        if (!raw.chars().allMatch(ch -> StringUtil.isAllowedChatCharacter((char) ch))) {
             throw new IllegalArgumentException("Command must be a single line of Minecraft chat text");
         }
         String command = raw.strip();

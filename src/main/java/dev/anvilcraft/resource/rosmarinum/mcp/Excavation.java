@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
@@ -136,7 +136,7 @@ final class Excavation {
         private final BlockWork world;
         private final WorkArea area;
         private final Block block;
-        private final Identifier id;
+        private final ResourceLocation id;
         private final int count;
         private final Map<Item, Integer> inventoryStart;
         private final Set<BlockPos> skipped = new HashSet<>();
@@ -149,7 +149,7 @@ final class Excavation {
         Mine(Minecraft client, Arguments args) {
             this.world = new BlockWork(client);
             this.area = new WorkArea(world.player.blockPosition(), args);
-            this.id = Identifier.parse(args.text("block"));
+            this.id = ResourceLocation.parse(args.text("block"));
             this.block = BuiltInRegistries.BLOCK.getOptional(id)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown block " + id));
             if (block.defaultBlockState().isAir() || block.defaultBlockState().liquid()) {
