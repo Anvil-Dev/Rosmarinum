@@ -5,13 +5,16 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.CommandSourceStack;
+import net.neoforged.neoforge.client.ClientHooks;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -46,6 +49,66 @@ public final class Platform {
 
     static boolean isVisible(AbstractWidget widget) {
         return widget.visible;
+    }
+
+    static void moveMouse(Minecraft client, Screen screen, double guiX, double guiY) {
+        var window = client.getWindow();
+        int guiWidth = Math.max(1, window.getGuiScaledWidth());
+        int guiHeight = Math.max(1, window.getGuiScaledHeight());
+        int screenWidth = window.getScreenWidth();
+        int screenHeight = window.getScreenHeight();
+        double rawX = guiX * screenWidth / guiWidth;
+        double rawY = guiY * screenHeight / guiHeight;
+        // 避免浮点往返误差导致 (int)getScaledXPos/YPos 向下截断 1 GUI 像素。
+        if (screenWidth > 0 && Double.isFinite(rawX) && MouseHandler.getScaledXPos(window, rawX) < guiX) {
+            rawX = Math.nextUp(rawX);
+        }
+        if (screenHeight > 0 && Double.isFinite(rawY) && MouseHandler.getScaledYPos(window, rawY) < guiY) {
+            rawY = Math.nextUp(rawY);
+        }
+        client.mouseHandler.onMove(window.handle(), rawX, rawY);
+        // ignoreFirstMove 与 accumulatedDX/DY 为私有字段，且非活跃窗口下 handleAccumulatedMovement() 不执行；
+        // 因此保留直调并补 afterMouseMove()，窗口活跃且产生非零位移时下一帧可能再次触发 mouseMoved。
+        if (client.getOverlay() == null) {
+            screen.mouseMoved(guiX, guiY);
+            screen.afterMouseMove();
+        }
+    }
+
+    static void pressScreen(Screen screen, MouseButtonEvent event, boolean doubleClick) {
+        // 未更新 MouseHandler 的 lastInputType/activeButton/lastClick，避免依赖真实时间窗口触发隐式双击（click_ui 支持显式 double_click）。
+        screen.afterMouseAction();
+        boolean handled = ClientHooks.onScreenMouseClickedPre(screen, event, doubleClick);
+        if (!handled) {
+            handled = screen.mouseClicked(event, doubleClick);
+            ClientHooks.onScreenMouseClickedPost(screen, event, doubleClick, handled);
+        }
+    }
+
+    static void releaseScreen(Screen screen, MouseButtonEvent event) {
+        boolean handled = ClientHooks.onScreenMouseReleasedPre(screen, event);
+        if (!handled) {
+            handled = screen.mouseReleased(event);
+            ClientHooks.onScreenMouseReleasedPost(screen, event, handled);
+        }
+    }
+
+    static void dragScreen(Screen screen, MouseButtonEvent event, double dx, double dy) {
+        if (!ClientHooks.onScreenMouseDragPre(screen, event, dx, dy)) {
+            if (!screen.mouseDragged(event, dx, dy)) {
+                ClientHooks.onScreenMouseDragPost(screen, event, dx, dy);
+            }
+        }
+    }
+
+    static void scrollScreen(Minecraft client, Screen screen, double guiX, double guiY, double scrollY) {
+        // 直接使用原始 scrollY，未应用 discreteMouseScroll 与 mouseWheelSensitivity，以保持 GUI 测试行为确定。
+        if (!ClientHooks.onScreenMouseScrollPre(client.mouseHandler, screen, 0, scrollY)) {
+            if (!screen.mouseScrolled(guiX, guiY, 0, scrollY)) {
+                ClientHooks.onScreenMouseScrollPost(client.mouseHandler, screen, 0, scrollY);
+            }
+        }
+        screen.afterMouseAction();
     }
 
     public static SuggestionProvider<CommandSourceStack> suggestions(Consumer<SuggestionsBuilder> populator) {

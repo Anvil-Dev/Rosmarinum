@@ -29,11 +29,12 @@ public final class GameBridge {
     private @Nullable Pending pending;
     private @Nullable Replay replay;
     private long tick;
+    private long frameCount;
 
     public GameBridge(Minecraft client) {
         this.client = client;
         this.ui = new GameUi(client);
-        this.controls = new Controls(client, ui);
+        this.controls = new Controls(client, ui, () -> frameCount);
         this.world = new WorldTools(client);
         this.automation = new Automation(client, world);
         this.commandFeedback = new CommandFeedback(client);
@@ -181,6 +182,7 @@ public final class GameBridge {
     }
 
     public void frame() {
+        frameCount++;
         ui.frame();
     }
 
