@@ -3,18 +3,24 @@ package dev.anvilcraft.resource.rosmarinum.mcp;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
+import java.util.function.LongSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 final class Controls {
+    private static final int HOVER_FRAME_FALLBACK_TICKS = 6;
+    private static final int DRAG_STEPS = 4;
+
     private final Minecraft client;
     private final GameUi ui;
+    private final LongSupplier frames;
 
-    Controls(Minecraft client, GameUi ui) {
+    Controls(Minecraft client, GameUi ui, LongSupplier frames) {
         this.client = client;
         this.ui = ui;
+        this.frames = frames;
     }
 
     GameBridge.GameTask key(Arguments args) {
@@ -110,26 +116,33 @@ final class Controls {
         boolean doubleClick = args.bool("double_click", false);
         double centerX = control.x() + control.width() / 2d;
         double centerY = control.y() + control.height() / 2d;
-        clickScreen(layout.screen(), buttonCode, mods, centerX, centerY, null, doubleClick);
-        return GameBridge.after(2, control.json());
+        return clickScreenTask(layout.screen(), buttonCode, mods, centerX, centerY, doubleClick, control.json());
     }
 
     GameBridge.GameTask mouse(Arguments args) {
         Screen screen = Platform.screen(client);
         String action = args.text("action");
         int buttonCode = mouseButtonCode(args.integer("button", 0));
-        int mods = action.equals("scroll") ? 0 : modifiers(args.integer("modifiers", 0));
+        int mods = action.equals("scroll") || action.equals("move") ? 0 : modifiers(args.integer("modifiers", 0));
+        if (action.equals("move")) {
+            if (screen == null) {
+                throw new IllegalStateException("Mouse moving requires an open screen");
+            }
+            requirePosition(screen, args, "x", "y");
+            return moveScreenTask(screen, args.number("x"), args.number("y"));
+        }
         if (action.equals("scroll")) {
             if (!args.has("scroll")) {
                 throw new IllegalArgumentException("scroll is required");
             }
             if (screen == null) {
                 client.mouseHandler.onScroll(client.getWindow().getWindow(), 0, args.number("scroll"));
-            } else {
-                requirePosition(screen, args, "x", "y");
-                screen.mouseScrolled(args.number("x"), args.number("y"), 0, args.number("scroll"));
+                return GameBridge.after(2, new JsonObject());
             }
-        } else if (screen == null) {
+            requirePosition(screen, args, "x", "y");
+            return scrollScreenTask(screen, args.number("x"), args.number("y"), args.number("scroll"));
+        }
+        if (screen == null) {
             if (!action.equals("click")) {
                 throw new IllegalStateException("Mouse dragging requires an open screen");
             }
@@ -149,14 +162,21 @@ final class Controls {
                     client.mouseHandler.onPress(window, buttonCode, InputConstants.RELEASE, mods);
                 }
             };
-        } else {
-            requirePosition(screen, args, "x", "y");
-            if (action.equals("drag")) {
-                requirePosition(screen, args, "to_x", "to_y");
-            }
-            clickScreen(screen, buttonCode, mods, args.number("x"), args.number("y"), action.equals("drag") ? args : null, false);
         }
-        return GameBridge.after(2, new JsonObject());
+        requirePosition(screen, args, "x", "y");
+        if (action.equals("drag")) {
+            requirePosition(screen, args, "to_x", "to_y");
+            return dragScreenTask(
+                screen,
+                buttonCode,
+                mods,
+                args.number("x"),
+                args.number("y"),
+                args.number("to_x"),
+                args.number("to_y")
+            );
+        }
+        return clickScreenTask(screen, buttonCode, mods, args.number("x"), args.number("y"), false, new JsonObject());
     }
 
     private static int modifiers(int portable) {
@@ -195,48 +215,196 @@ final class Controls {
         }
     }
 
-    private void clickScreen(
-        Screen screen,
-        int buttonCode,
-        int mods,
-        double x,
-        double y,
-        @Nullable Arguments drag,
-        boolean doubleClick
-    ) {
+    private static void rejectScreenModifiers(int mods) {
         if (mods != 0) {
             throw new IllegalArgumentException(
                 "Minecraft 1.21.1 screen mouse events do not accept modifier flags; use mc_window_driver.ps1 for Shift/Ctrl clicks"
             );
         }
-        screen.mouseMoved(x, y);
-        screen.mouseClicked(x, y, buttonCode);
-        if (doubleClick && drag == null && Platform.screen(client) == screen) {
-            screen.mouseReleased(x, y, buttonCode);
-            screen.mouseClicked(x, y, buttonCode);
-        }
-        if (Platform.screen(client) != screen) {
-            return;
-        }
-        if (drag != null) {
-            double toX = drag.number("to_x");
-            double toY = drag.number("to_y");
+    }
+
+    private GameBridge.GameTask moveScreenTask(Screen screen, double x, double y) {
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                return ToolResult.ok(new JsonObject());
+            }
+        };
+    }
+
+    private GameBridge.GameTask scrollScreenTask(Screen screen, double x, double y, double scroll) {
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+            int settleRemaining = -1;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (settleRemaining >= 0) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(new JsonObject()) : null;
+                }
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                Platform.scrollScreen(client, screen, x, y, scroll);
+                settleRemaining = 2;
+                return null;
+            }
+        };
+    }
+
+    private GameBridge.GameTask clickScreenTask(
+        Screen screen,
+        int buttonCode,
+        int mods,
+        double x,
+        double y,
+        boolean doubleClick,
+        JsonObject response
+    ) {
+        rejectScreenModifiers(mods);
+        // 先更新 MouseHandler 坐标并等待至少一帧渲染，确保依赖每帧 render hitTest 的界面（如 LDLib2）更新悬停目标。
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int waitedTicks;
+            int settleRemaining = -1;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (settleRemaining >= 0) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(response) : null;
+                }
+                waitedTicks++;
+                if (Platform.screen(client) != screen) {
+                    return ToolResult.ok(response);
+                }
+                if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, x, y);
+                Platform.pressScreen(screen, x, y, buttonCode);
+                if (doubleClick && Platform.screen(client) == screen) {
+                    Platform.releaseScreen(screen, x, y, buttonCode);
+                    Platform.pressScreen(screen, x, y, buttonCode);
+                }
+                if (Platform.screen(client) == screen) {
+                    Platform.releaseScreen(screen, x, y, buttonCode);
+                }
+                settleRemaining = 2;
+                return null;
+            }
+        };
+    }
+
+    private GameBridge.GameTask dragScreenTask(
+        Screen screen,
+        int buttonCode,
+        int mods,
+        double x,
+        double y,
+        double toX,
+        double toY
+    ) {
+        rejectScreenModifiers(mods);
+        Platform.moveMouse(client, screen, x, y);
+        long startFrame = frames.getAsLong();
+        return new GameBridge.GameTask() {
+            int stage;
+            int waitedTicks;
+            int step;
             double prevX = x;
             double prevY = y;
-            for (int step = 1; step <= 4; step++) {
-                double frac = step / 4d;
-                double curX = x + (toX - x) * frac;
-                double curY = y + (toY - y) * frac;
-                screen.mouseDragged(curX, curY, buttonCode, curX - prevX, curY - prevY);
-                prevX = curX;
-                prevY = curY;
+            long releaseFrame;
+            int settleRemaining;
+            boolean pressed;
+
+            @Override
+            public @Nullable ToolResult tick() {
+                if (stage == 3) {
+                    return --settleRemaining <= 0 ? ToolResult.ok(new JsonObject()) : null;
+                }
                 if (Platform.screen(client) != screen) {
-                    return;
+                    pressed = false;
+                    return ToolResult.ok(new JsonObject());
+                }
+                if (stage == 0) {
+                    waitedTicks++;
+                    if (frames.getAsLong() <= startFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                        return null;
+                    }
+                    Platform.moveMouse(client, screen, x, y);
+                    Platform.pressScreen(screen, x, y, buttonCode);
+                    pressed = Platform.screen(client) == screen;
+                    if (!pressed) {
+                        return ToolResult.ok(new JsonObject());
+                    }
+                    if (x == toX && y == toY) {
+                        releaseFrame = frames.getAsLong();
+                        waitedTicks = 0;
+                        stage = 2;
+                    } else {
+                        stage = 1;
+                    }
+                    return null;
+                }
+                if (stage == 1) {
+                    step++;
+                    double frac = step / (double) DRAG_STEPS;
+                    double curX = x + (toX - x) * frac;
+                    double curY = y + (toY - y) * frac;
+                    Platform.moveMouse(client, screen, curX, curY);
+                    Platform.dragScreen(screen, curX, curY, buttonCode, curX - prevX, curY - prevY);
+                    prevX = curX;
+                    prevY = curY;
+                    if (Platform.screen(client) != screen) {
+                        pressed = false;
+                        return ToolResult.ok(new JsonObject());
+                    }
+                    if (step >= DRAG_STEPS) {
+                        releaseFrame = frames.getAsLong();
+                        waitedTicks = 0;
+                        stage = 2;
+                    }
+                    return null;
+                }
+                waitedTicks++;
+                if (frames.getAsLong() <= releaseFrame && waitedTicks < HOVER_FRAME_FALLBACK_TICKS) {
+                    return null;
+                }
+                Platform.moveMouse(client, screen, toX, toY);
+                Platform.releaseScreen(screen, toX, toY, buttonCode);
+                pressed = false;
+                settleRemaining = 2;
+                stage = 3;
+                return null;
+            }
+
+            @Override
+            public void close() {
+                if (pressed && Platform.screen(client) == screen) {
+                    pressed = false;
+                    Platform.releaseScreen(screen, prevX, prevY, buttonCode);
                 }
             }
-            screen.mouseReleased(toX, toY, buttonCode);
-        } else {
-            screen.mouseReleased(x, y, buttonCode);
-        }
+        };
     }
 }
