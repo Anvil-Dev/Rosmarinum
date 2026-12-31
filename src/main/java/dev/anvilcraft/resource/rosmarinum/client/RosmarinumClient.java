@@ -3,6 +3,7 @@ package dev.anvilcraft.resource.rosmarinum.client;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.anvilcraft.lib.v2.config.ConfigManager;
 import dev.anvilcraft.resource.rosmarinum.Rosmarinum;
 import dev.anvilcraft.resource.rosmarinum.mcp.GameBridge;
 import dev.anvilcraft.resource.rosmarinum.mcp.McpServer;
@@ -22,25 +23,23 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 迷迭香客户端入口，负责注册客户端配置与配置界面、管理本地 MCP 服务生命周期并注册客户端命令。
+ * 迷迭香客户端入口，负责注册 AnvilLib 配置、管理本地 MCP 服务生命周期并注册客户端命令。
  */
 public final class RosmarinumClient {
     private static final String PORT_PROPERTY = "rosmarinum.port";
     private static final Path DATA_DIR = FMLPaths.CONFIGDIR.get().resolve(Rosmarinum.MOD_ID);
 
+    private static @Nullable RosmarinumClientConfig config;
     private static @Nullable GameBridge bridge;
     private static @Nullable McpServer server;
     private static String modVersion = "0.0.1";
@@ -54,14 +53,21 @@ public final class RosmarinumClient {
 
     public static void init(IEventBus modEventBus, ModContainer modContainer) {
         modVersion = modContainer.getModInfo().getVersion().toString();
-        modContainer.registerConfig(ModConfig.Type.CLIENT, RosmarinumClientConfig.SPEC, Rosmarinum.MOD_ID + "-client.toml");
-        modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        config = ConfigManager.register(Rosmarinum.MOD_ID, RosmarinumClientConfig::new);
         modEventBus.addListener(RosmarinumClient::onConfigReload);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::tick);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::frame);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::systemChat);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::playerChat);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::commands);
+    }
+
+    public static RosmarinumClientConfig config() {
+        RosmarinumClientConfig current = config;
+        if (current != null) {
+            return current;
+        }
+        return new RosmarinumClientConfig();
     }
 
     private static void onConfigReload(ModConfigEvent.Reloading event) {
@@ -99,13 +105,14 @@ public final class RosmarinumClient {
         if (currentBridge == null) {
             return;
         }
-        if (!RosmarinumClientConfig.ENABLED.get()) {
+        RosmarinumClientConfig currentConfig = config();
+        if (!currentConfig.enabled) {
             stopServer();
             return;
         }
         int desiredPort;
         try {
-            desiredPort = resolvePort();
+            desiredPort = resolvePort(currentConfig);
         } catch (IllegalArgumentException failure) {
             Rosmarinum.LOGGER.error("Could not start Rosmarinum MCP server", failure);
             return;
@@ -129,9 +136,9 @@ public final class RosmarinumClient {
         }
     }
 
-    private static int resolvePort() {
+    private static int resolvePort(RosmarinumClientConfig currentConfig) {
         int port = System.getProperty(PORT_PROPERTY) == null
-            ? RosmarinumClientConfig.PORT.get()
+            ? currentConfig.port
             : Integer.getInteger(PORT_PROPERTY, -1);
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("Invalid Rosmarinum MCP port: " + port);
