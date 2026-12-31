@@ -8,7 +8,7 @@ anvillib = "2.0.1+snapshot.829"
 junit = "5.11.4"
 
 [libraries]
-anvillib = { group = "dev.anvilcraft.lib", name = "anvillib-neoforge-1.21.11", version.ref = "anvillib" }
+anvillib = { group = "dev.anvilcraft.lib", name = "anvillib-config-neoforge-1.21.11", version.ref = "anvillib" }
 junitBom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
 
 [plugins]
