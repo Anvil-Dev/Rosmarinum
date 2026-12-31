@@ -151,11 +151,20 @@ final class ToolCatalogTest {
         move.addProperty("y", 64);
         move.addProperty("button", 0);
         move.addProperty("scroll", -2);
+        move.addProperty("ticks", 4);
+        move.addProperty("modifiers", 1);
+        move.addProperty("to_x", 200);
+        move.addProperty("to_y", 96);
         ToolCatalog.validate("mouse_input", move);
         assertTrue(move.has("x"));
         assertTrue(move.has("y"));
         assertFalse(move.has("button"));
         assertFalse(move.has("scroll"));
+        assertFalse(move.has("ticks"));
+        assertFalse(move.has("modifiers"));
+        assertFalse(move.has("to_x"));
+        assertFalse(move.has("to_y"));
+        assertTrue(ToolCatalog.replayable("mouse_input", move));
     }
 
     @Test

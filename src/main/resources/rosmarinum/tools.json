@@ -512,11 +512,11 @@
           "oneOf": [{ "type": "integer", "minimum": 0, "maximum": 2 }, { "type": "string", "const": "" }]
         },
         "x": {
-          "description": "Start X in GUI pixels.",
+          "description": "Target X (or drag start X) in GUI pixels.",
           "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
         },
         "y": {
-          "description": "Start Y in GUI pixels.",
+          "description": "Target Y (or drag start Y) in GUI pixels.",
           "oneOf": [{ "type": "number" }, { "type": "string", "const": "" }]
         },
         "to_x": {

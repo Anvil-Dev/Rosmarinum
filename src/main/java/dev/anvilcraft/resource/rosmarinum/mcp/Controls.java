@@ -11,7 +11,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import org.jspecify.annotations.Nullable;
 
 final class Controls {
-    private static final int HOVER_FRAME_FALLBACK_TICKS = 2;
+    private static final int HOVER_FRAME_FALLBACK_TICKS = 6;
     private static final int DRAG_STEPS = 4;
 
     private final Minecraft client;
@@ -352,7 +352,13 @@ final class Controls {
                     if (!pressed) {
                         return ToolResult.ok(new JsonObject());
                     }
-                    stage = 1;
+                    if (x == toX && y == toY) {
+                        releaseFrame = frames.getAsLong();
+                        waitedTicks = 0;
+                        stage = 2;
+                    } else {
+                        stage = 1;
+                    }
                     return null;
                 }
                 if (stage == 1) {
