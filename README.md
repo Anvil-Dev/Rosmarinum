@@ -62,7 +62,7 @@ You can override the configured port with `-Drosmarinum.port=<port>` or Gradle p
 - Minecraft: `26.2`
 - NeoForge: `26.2.0.95`
 - Java: `25`
-- AnvilLib: `2.0.1+snapshot.827`
+- AnvilLib Config: `2.0.1+snapshot.827`
 - Mod ID: `rosmarinum`
 
 ## Development
