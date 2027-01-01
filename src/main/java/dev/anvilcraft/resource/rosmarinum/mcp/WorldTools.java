@@ -96,6 +96,7 @@ final class WorldTools {
         if (client.level != null) {
             result.addProperty("dimension", dimension());
         }
+        result.add("control", ControlSession.statusJson());
         return result;
     }
 
