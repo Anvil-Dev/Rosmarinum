@@ -1,5 +1,35 @@
 [
   {
+    "name": "start",
+    "description": "Start client control session: keep the game running while unfocused, block real user keyboard/mouse input, and display the virtual cursor. Idempotent.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
+    "name": "stop",
+    "description": "Stop client control session, release held inputs, restore cursor/grab state, and re-enable real user keyboard/mouse input. Idempotent.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "record": false
+  },
+  {
     "name": "return_to_title",
     "description": "Cancel game actions and replay, disconnect from the current world, and return to the title screen.",
     "inputSchema": {
