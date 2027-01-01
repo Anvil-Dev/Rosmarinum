@@ -37,6 +37,7 @@ You can override the configured port with `-Drosmarinum.port=<port>` or Gradle p
 
 | Category | MCP Tools |
 | --- | --- |
+| Client control session (unfocused tick, real input lock, SDF cursor) | `start`, `stop` |
 | Version, dimension, active screen, title return | `status`, `return_to_title` |
 | PNG screenshots and numbered UI screenshots | `screenshot`, `screenshot_ui` |
 | Camera aiming by point, yaw/pitch, or entity UUID | `look` |
@@ -48,6 +49,10 @@ You can override the configured port with `-Drosmarinum.port=<port>` or Gradle p
 | Pathfinding, tunneling, mining, farming, following, elytra | `task` (`move_to`, `tunnel`, `mine`, `farm`, `follow`, `surface`, `elytra`, `status`, `pause`, `paused`, `resume`, `cancel`) |
 | Explicit waits and polling assertions | `wait_ticks`, `assert_block`, `assert_player_position`, `assert_screen`, `assert_container_slot`, `assert_chat`, `assert_entity`, `assert_inventory` |
 | In-mod recording replay, reporting, and cancellation | `replay_start`, `replay_status`, `replay_cancel` |
+
+## Agent Skill
+
+The repository ships a reusable skill at [skills/rosmarinum-minecraft-test/SKILL.md](skills/rosmarinum-minecraft-test/SKILL.md) (with full parameter and replay schema references in [skills/rosmarinum-minecraft-test/references/tools.md](skills/rosmarinum-minecraft-test/references/tools.md)). It covers `start`/`stop` control session rules, config and Bearer authentication, PowerShell/curl invocation examples, workflows, client commands, and cross-version notes.
 
 ## Client Commands
 
