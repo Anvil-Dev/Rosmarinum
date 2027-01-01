@@ -37,6 +37,7 @@ Rosmarinum 在 Minecraft 客户端内嵌一个仅监听回环地址（`127.0.0.1
 
 | 能力 | MCP 工具 |
 | --- | --- |
+| 客户端接管会话（失焦不暂停、锁定真实键鼠、SDF 虚拟光标） | `start`、`stop` |
 | 版本、维度、当前界面与返回主界面 | `status`、`return_to_title` |
 | PNG 截图与带控件编号的界面截图 | `screenshot`、`screenshot_ui` |
 | 视角转向坐标、偏航/俯仰角或实体 UUID | `look` |
@@ -48,6 +49,10 @@ Rosmarinum 在 Minecraft 客户端内嵌一个仅监听回环地址（`127.0.0.1
 | 客户端寻路、挖掘、隧道、耕种、跟随与鞘翅飞行 | `task`（`move_to`、`tunnel`、`mine`、`farm`、`follow`、`surface`、`elytra`、`status`、`pause`、`paused`、`resume`、`cancel`） |
 | 显式等待与状态断言 | `wait_ticks`、`assert_block`、`assert_player_position`、`assert_screen`、`assert_container_slot`、`assert_chat`、`assert_entity`、`assert_inventory` |
 | 客户端录制重放、状态查询与取消 | `replay_start`、`replay_status`、`replay_cancel` |
+
+## Agent Skill
+
+仓库内置客户端测试技能文档 [skills/rosmarinum-minecraft-test/SKILL.md](skills/rosmarinum-minecraft-test/SKILL.md)，完整工具参数表与 `version: 1` replay 格式见 [skills/rosmarinum-minecraft-test/references/tools.md](skills/rosmarinum-minecraft-test/references/tools.md)，涵盖 `start`/`stop` 接管会话约束、配置与 Bearer 鉴权、PowerShell 与 curl 调用示例、测试流程、客户端命令及跨版本注意事项。
 
 ## 客户端命令
 
