@@ -1,6 +1,7 @@
 package dev.anvilcraft.resource.rosmarinum.mcp;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.cursor.CursorType;
 import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,6 @@ public final class ControlSession {
     private static final float INITIAL_VISIBILITY = 0.35f;
 
     private static volatile boolean active;
-    private static boolean systemCursorHidden;
     private static boolean hasPosition;
     private static boolean pressed;
     private static double targetX;
@@ -112,16 +112,14 @@ public final class ControlSession {
         visibility = Math.max(visibility, INITIAL_VISIBILITY);
         lastFrameNanos = System.nanoTime();
 
-        if (client.isWindowActive() && SDLMouse.SDL_CursorVisible()) {
-            if (SDLMouse.SDL_HideCursor()) {
-                systemCursorHidden = true;
-            }
+        if (!SDLMouse.SDL_CursorVisible()) {
+            SDLMouse.SDL_ShowCursor();
         }
+        window.selectCursor(CursorType.DEFAULT);
     }
 
     public static void stop(Minecraft client) {
         if (!active) {
-            restoreSystemCursor();
             return;
         }
         boolean shouldRestoreGrab = client.isWindowActive()
@@ -140,7 +138,6 @@ public final class ControlSession {
         lastFrameNanos = 0L;
 
         KeyMapping.releaseAll();
-        restoreSystemCursor();
         var window = client.getWindow();
         if (window.isWindowFullscreen() && window.isExclusiveFullscreen()) {
             SDLVideo.SDL_SetWindowMouseGrab(window.handle(), true);
@@ -149,13 +146,6 @@ public final class ControlSession {
             client.mouseHandler.grabMouse();
         } else {
             client.mouseHandler.resyncMousePosition();
-        }
-    }
-
-    private static void restoreSystemCursor() {
-        if (systemCursorHidden) {
-            systemCursorHidden = false;
-            SDLMouse.SDL_ShowCursor();
         }
     }
 
@@ -300,7 +290,6 @@ public final class ControlSession {
 
     static void resetForTest() {
         active = false;
-        systemCursorHidden = false;
         hasPosition = false;
         pressed = false;
         targetX = 0d;
