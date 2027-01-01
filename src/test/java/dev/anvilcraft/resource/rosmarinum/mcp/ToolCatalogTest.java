@@ -20,6 +20,8 @@ final class ToolCatalogTest {
         boolean hasAssertInventory = false;
         boolean hasSelectSlot = false;
         boolean hasReplayCancel = false;
+        boolean hasStart = false;
+        boolean hasStop = false;
         for (var element : tools) {
             var tool = element.getAsJsonObject();
             assertFalse(tool.has("record"));
@@ -33,11 +35,16 @@ final class ToolCatalogTest {
                 case "assert_inventory" -> hasAssertInventory = true;
                 case "select_slot" -> hasSelectSlot = true;
                 case "replay_cancel" -> hasReplayCancel = true;
+                case "start" -> hasStart = true;
+                case "stop" -> hasStop = true;
                 default -> {
                 }
             }
         }
-        assertTrue(hasTypeText && hasGetChat && hasAssertChat && hasAssertEntity && hasAssertInventory && hasSelectSlot && hasReplayCancel);
+        assertTrue(
+            hasTypeText && hasGetChat && hasAssertChat && hasAssertEntity && hasAssertInventory
+                && hasSelectSlot && hasReplayCancel && hasStart && hasStop
+        );
     }
 
     @Test
@@ -174,6 +181,19 @@ final class ToolCatalogTest {
         var extra = new JsonObject();
         extra.addProperty("bogus", true);
         assertThrows(IllegalArgumentException.class, () -> ToolCatalog.validate("replay_cancel", extra));
+    }
+
+    @Test
+    void startAndStopAcceptEmptyArgsRejectExtrasAndAreNotReplayable() {
+        for (String tool : new String[]{"start", "stop"}) {
+            var empty = new JsonObject();
+            ToolCatalog.validate(tool, empty);
+            assertFalse(ToolCatalog.replayable(tool, empty));
+
+            var extra = new JsonObject();
+            extra.addProperty("unexpected", true);
+            assertThrows(IllegalArgumentException.class, () -> ToolCatalog.validate(tool, extra));
+        }
     }
 
     private static JsonObject point(double x, double y, double z) {
