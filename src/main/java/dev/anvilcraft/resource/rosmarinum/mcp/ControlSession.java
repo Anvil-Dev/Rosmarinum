@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLVideo;
 
 /**
  * 客户端接管会话状态，管理合成输入放行作用域、失焦不暂停开关以及虚拟光标动画参数。
@@ -22,7 +23,6 @@ public final class ControlSession {
     private static final float INITIAL_VISIBILITY = 0.35f;
 
     private static volatile boolean active;
-    private static boolean wasGrabbed;
     private static boolean systemCursorHidden;
     private static boolean hasPosition;
     private static boolean pressed;
@@ -80,7 +80,7 @@ public final class ControlSession {
         if (active) {
             return;
         }
-        wasGrabbed = client.mouseHandler.isMouseGrabbed();
+        boolean grabbed = client.mouseHandler.isMouseGrabbed();
         KeyMapping.releaseAll();
         active = true;
         pressed = false;
@@ -89,11 +89,18 @@ public final class ControlSession {
         scrollPulse = 0f;
 
         var window = client.getWindow();
+        long windowHandle = window.handle();
+        if (SDLMouse.SDL_GetWindowRelativeMouseMode(windowHandle)) {
+            SDLMouse.SDL_SetWindowRelativeMouseMode(windowHandle, false);
+        }
+        if (SDLVideo.SDL_GetWindowMouseGrab(windowHandle)) {
+            SDLVideo.SDL_SetWindowMouseGrab(windowHandle, false);
+        }
         double guiWidth = Math.max(1, window.getGuiScaledWidth());
         double guiHeight = Math.max(1, window.getGuiScaledHeight());
         double x = client.mouseHandler.getScaledXPos(window);
         double y = client.mouseHandler.getScaledYPos(window);
-        if (wasGrabbed || !Double.isFinite(x) || !Double.isFinite(y) || x < 0d || x >= guiWidth || y < 0d || y >= guiHeight) {
+        if (grabbed || !Double.isFinite(x) || !Double.isFinite(y) || x < 0d || x >= guiWidth || y < 0d || y >= guiHeight) {
             x = guiWidth / 2d;
             y = guiHeight / 2d;
         }
@@ -117,9 +124,14 @@ public final class ControlSession {
             restoreSystemCursor();
             return;
         }
+        boolean shouldRestoreGrab = client.isWindowActive()
+            && Platform.screen(client) == null
+            && client.mouseHandler.isMouseGrabbed();
+        if (client.mouseHandler.isMouseGrabbed()) {
+            // 仍在 active=true 时先复位逻辑 mouseGrabbed，InputConstantsMixin 会跳过 SDL_WarpMouseInWindow。
+            client.mouseHandler.releaseMouse();
+        }
         active = false;
-        boolean restoreGrab = wasGrabbed;
-        wasGrabbed = false;
         pressed = false;
         pressAmount = 0f;
         pulseProgress = 0f;
@@ -128,13 +140,16 @@ public final class ControlSession {
         lastFrameNanos = 0L;
 
         KeyMapping.releaseAll();
-        // grabMouse 会关闭当前 Screen，仅在接管前已抓鼠且当前处于游戏世界内时恢复抓鼠。
-        if (restoreGrab && Platform.screen(client) == null) {
+        restoreSystemCursor();
+        var window = client.getWindow();
+        if (window.isWindowFullscreen() && window.isExclusiveFullscreen()) {
+            SDLVideo.SDL_SetWindowMouseGrab(window.handle(), true);
+        }
+        if (shouldRestoreGrab) {
             client.mouseHandler.grabMouse();
         } else {
             client.mouseHandler.resyncMousePosition();
         }
-        restoreSystemCursor();
     }
 
     private static void restoreSystemCursor() {
@@ -285,7 +300,6 @@ public final class ControlSession {
 
     static void resetForTest() {
         active = false;
-        wasGrabbed = false;
         systemCursorHidden = false;
         hasPosition = false;
         pressed = false;

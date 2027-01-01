@@ -2,11 +2,15 @@ package dev.anvilcraft.resource.rosmarinum.mixin;
 
 import dev.anvilcraft.resource.rosmarinum.mcp.ControlSession;
 import java.util.List;
+import net.minecraft.client.InputType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -45,6 +49,32 @@ public abstract class MouseHandlerMixin {
     @Inject(method = "resyncMousePosition()V", at = @At("HEAD"), cancellable = true)
     private void rosmarinum$blockResync(CallbackInfo ci) {
         if (shouldBlock()) {
+            ci.cancel();
+        }
+    }
+
+    @Redirect(method = "grabMouse()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isWindowActive()Z"))
+    private boolean rosmarinum$allowLogicalGrabWhenInactive(Minecraft instance) {
+        return ControlSession.isActive() || instance.isWindowActive();
+    }
+
+    @Redirect(method = "grabMouse()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;setAll()V"))
+    private void rosmarinum$skipPhysicalKeyRestore() {
+        if (!ControlSession.isActive()) {
+            KeyMapping.setAll();
+        }
+    }
+
+    @Inject(method = "refreshMouseState()V", at = @At("HEAD"), cancellable = true)
+    private void rosmarinum$skipRefreshMouseState(CallbackInfo ci) {
+        if (ControlSession.isActive()) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "onInputTypeChanged(Lnet/minecraft/client/InputType;)V", at = @At("HEAD"), cancellable = true)
+    private void rosmarinum$skipInputTypeCursorToggle(InputType inputType, CallbackInfo ci) {
+        if (ControlSession.isActive()) {
             ci.cancel();
         }
     }
