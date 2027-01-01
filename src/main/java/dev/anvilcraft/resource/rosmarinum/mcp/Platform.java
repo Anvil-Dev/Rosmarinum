@@ -35,13 +35,15 @@ public final class Platform {
     }
 
     static boolean charTyped(Minecraft client, Screen screen, int codePoint) {
-        boolean handled = false;
-        for (char ch : Character.toChars(codePoint)) {
-            if (screen.charTyped(ch, 0)) {
-                handled = true;
+        return ControlSession.runSynthetic(() -> {
+            boolean handled = false;
+            for (char ch : Character.toChars(codePoint)) {
+                if (screen.charTyped(ch, 0)) {
+                    handled = true;
+                }
             }
-        }
-        return handled;
+            return handled;
+        });
     }
 
     static boolean isVisible(AbstractWidget widget) {
@@ -63,49 +65,66 @@ public final class Platform {
         if (screenHeight > 0 && Double.isFinite(rawY) && rawY * guiHeight / screenHeight < guiY) {
             rawY = Math.nextUp(rawY);
         }
-        client.mouseHandler.onMove(window.getWindow(), rawX, rawY);
-        // ignoreFirstMove 与 accumulatedDX/DY 为私有字段，且非活跃窗口下 handleAccumulatedMovement() 不执行；
-        // 因此保留直调并补 afterMouseMove()，窗口活跃且产生非零位移时下一帧可能再次触发 mouseMoved。
-        if (client.getOverlay() == null) {
-            screen.mouseMoved(guiX, guiY);
-            screen.afterMouseMove();
-        }
+        final double targetRawX = rawX;
+        final double targetRawY = rawY;
+        ControlSession.onSyntheticMove(guiX, guiY);
+        ControlSession.runSynthetic(() -> {
+            client.mouseHandler.onMove(window.getWindow(), targetRawX, targetRawY);
+            // ignoreFirstMove 与 accumulatedDX/DY 为私有字段，且非活跃窗口下 handleAccumulatedMovement() 不执行；
+            // 因此保留直调并补 afterMouseMove()，窗口活跃且产生非零位移时下一帧可能再次触发 mouseMoved。
+            if (client.getOverlay() == null) {
+                screen.mouseMoved(guiX, guiY);
+                screen.afterMouseMove();
+            }
+        });
     }
 
     static void pressScreen(Screen screen, double guiX, double guiY, int buttonCode) {
         // 未更新 MouseHandler 的 lastInputType/activeButton，保持与 1.21.1 显式 double_click 模拟一致。
-        screen.afterMouseAction();
-        boolean handled = ClientHooks.onScreenMouseClickedPre(screen, guiX, guiY, buttonCode);
-        if (!handled) {
-            handled = screen.mouseClicked(guiX, guiY, buttonCode);
-            ClientHooks.onScreenMouseClickedPost(screen, guiX, guiY, buttonCode, handled);
-        }
+        ControlSession.onSyntheticPress(guiX, guiY);
+        ControlSession.runSynthetic(() -> {
+            screen.afterMouseAction();
+            boolean handled = ClientHooks.onScreenMouseClickedPre(screen, guiX, guiY, buttonCode);
+            if (!handled) {
+                handled = screen.mouseClicked(guiX, guiY, buttonCode);
+                ClientHooks.onScreenMouseClickedPost(screen, guiX, guiY, buttonCode, handled);
+            }
+        });
     }
 
     static void releaseScreen(Screen screen, double guiX, double guiY, int buttonCode) {
-        boolean handled = ClientHooks.onScreenMouseReleasedPre(screen, guiX, guiY, buttonCode);
-        if (!handled) {
-            handled = screen.mouseReleased(guiX, guiY, buttonCode);
-            ClientHooks.onScreenMouseReleasedPost(screen, guiX, guiY, buttonCode, handled);
-        }
+        ControlSession.onSyntheticRelease();
+        ControlSession.runSynthetic(() -> {
+            boolean handled = ClientHooks.onScreenMouseReleasedPre(screen, guiX, guiY, buttonCode);
+            if (!handled) {
+                handled = screen.mouseReleased(guiX, guiY, buttonCode);
+                ClientHooks.onScreenMouseReleasedPost(screen, guiX, guiY, buttonCode, handled);
+            }
+        });
     }
 
     static void dragScreen(Screen screen, double guiX, double guiY, int buttonCode, double dx, double dy) {
-        if (!ClientHooks.onScreenMouseDragPre(screen, guiX, guiY, buttonCode, dx, dy)) {
-            if (!screen.mouseDragged(guiX, guiY, buttonCode, dx, dy)) {
-                ClientHooks.onScreenMouseDragPost(screen, guiX, guiY, buttonCode, dx, dy);
+        ControlSession.onSyntheticMove(guiX, guiY);
+        ControlSession.runSynthetic(() -> {
+            if (!ClientHooks.onScreenMouseDragPre(screen, guiX, guiY, buttonCode, dx, dy)) {
+                if (!screen.mouseDragged(guiX, guiY, buttonCode, dx, dy)) {
+                    ClientHooks.onScreenMouseDragPost(screen, guiX, guiY, buttonCode, dx, dy);
+                }
             }
-        }
+        });
     }
 
     static void scrollScreen(Minecraft client, Screen screen, double guiX, double guiY, double scrollY) {
         // 直接使用原始 scrollY，未应用 discreteMouseScroll 与 mouseWheelSensitivity，以保持 GUI 测试行为确定。
-        if (!ClientHooks.onScreenMouseScrollPre(client.mouseHandler, screen, 0, scrollY)) {
-            if (!screen.mouseScrolled(guiX, guiY, 0, scrollY)) {
-                ClientHooks.onScreenMouseScrollPost(client.mouseHandler, screen, 0, scrollY);
+        ControlSession.onSyntheticScroll(guiX, guiY);
+        ControlSession.runSynthetic(() -> {
+            if (!ClientHooks.onScreenMouseScrollPre(client.mouseHandler, screen, 0, scrollY)) {
+                if (!screen.mouseScrolled(guiX, guiY, 0, scrollY)) {
+                    ClientHooks.onScreenMouseScrollPost(client.mouseHandler, screen, 0, scrollY);
+                }
             }
-        }
-        screen.afterMouseAction();
+            screen.afterMouseAction();
+        });
     }
 
     public static SuggestionProvider<CommandSourceStack> suggestions(Consumer<SuggestionsBuilder> populator) {

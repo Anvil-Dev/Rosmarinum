@@ -4,7 +4,12 @@
   "package": "dev.anvilcraft.resource.rosmarinum.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": [
+    "GameRendererMixin",
+    "InputConstantsMixin",
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

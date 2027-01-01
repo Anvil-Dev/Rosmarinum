@@ -1,0 +1,12 @@
+{
+    "vertex": "rosmarinum:llm_cursor",
+    "fragment": "rosmarinum:llm_cursor",
+    "samplers": [],
+    "uniforms": [
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Press", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Pulse", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Visible", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "ScrollPulse", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

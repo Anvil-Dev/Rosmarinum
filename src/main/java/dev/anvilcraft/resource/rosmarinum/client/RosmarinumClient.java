@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.anvilcraft.lib.v2.config.ConfigManager;
 import dev.anvilcraft.resource.rosmarinum.Rosmarinum;
+import dev.anvilcraft.resource.rosmarinum.client.render.LlmCursorRenderer;
 import dev.anvilcraft.resource.rosmarinum.mcp.GameBridge;
 import dev.anvilcraft.resource.rosmarinum.mcp.McpServer;
 import dev.anvilcraft.resource.rosmarinum.mcp.Platform;
@@ -55,6 +56,7 @@ public final class RosmarinumClient {
         modVersion = modContainer.getModInfo().getVersion().toString();
         config = ConfigManager.register(Rosmarinum.MOD_ID, RosmarinumClientConfig::new);
         modEventBus.addListener(RosmarinumClient::onConfigReload);
+        LlmCursorRenderer.init(modEventBus);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::tick);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::frame);
         NeoForge.EVENT_BUS.addListener(RosmarinumClient::systemChat);
@@ -192,6 +194,7 @@ public final class RosmarinumClient {
     }
 
     private static void frame(RenderFrameEvent.Post event) {
+        LlmCursorRenderer.render(Minecraft.getInstance());
         if (bridge != null) {
             bridge.frame();
         }

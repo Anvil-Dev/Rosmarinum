@@ -41,7 +41,7 @@ final class Controls {
         int ticks = args.integer("ticks", 1);
         int mods = modifiers(args.integer("modifiers", 0));
         long window = client.getWindow().getWindow();
-        client.keyboardHandler.keyPress(window, code, 0, InputConstants.PRESS, mods);
+        ControlSession.runSynthetic(() -> client.keyboardHandler.keyPress(window, code, 0, InputConstants.PRESS, mods));
         return new GameBridge.GameTask() {
             int remaining = ticks;
 
@@ -52,7 +52,7 @@ final class Controls {
 
             @Override
             public void close() {
-                client.keyboardHandler.keyPress(window, code, 0, InputConstants.RELEASE, mods);
+                ControlSession.runSynthetic(() -> client.keyboardHandler.keyPress(window, code, 0, InputConstants.RELEASE, mods));
             }
         };
     }
@@ -67,10 +67,12 @@ final class Controls {
         boolean submit = args.bool("submit", false);
         long window = client.getWindow().getWindow();
         if (clear) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.PRESS, GLFW.GLFW_MOD_CONTROL);
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.RELEASE, GLFW.GLFW_MOD_CONTROL);
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.PRESS, 0);
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.RELEASE, 0);
+            ControlSession.runSynthetic(() -> {
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.PRESS, GLFW.GLFW_MOD_CONTROL);
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_A, 0, InputConstants.RELEASE, GLFW.GLFW_MOD_CONTROL);
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.PRESS, 0);
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_BACKSPACE, 0, InputConstants.RELEASE, 0);
+            });
         }
         int handled = 0;
         for (int i = 0; i < text.length(); ) {
@@ -84,8 +86,10 @@ final class Controls {
             }
         }
         if (submit && Platform.screen(client) == screen) {
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.PRESS, 0);
-            client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.RELEASE, 0);
+            ControlSession.runSynthetic(() -> {
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.PRESS, 0);
+                client.keyboardHandler.keyPress(window, InputConstants.KEY_RETURN, 0, InputConstants.RELEASE, 0);
+            });
         }
         var data = new JsonObject();
         data.addProperty("typed", text.codePointCount(0, text.length()));
@@ -136,7 +140,12 @@ final class Controls {
                 throw new IllegalArgumentException("scroll is required");
             }
             if (screen == null) {
-                client.mouseHandler.onScroll(client.getWindow().getWindow(), 0, args.number("scroll"));
+                var window = client.getWindow();
+                double centerX = window.getGuiScaledWidth() / 2d;
+                double centerY = window.getGuiScaledHeight() / 2d;
+                double scroll = args.number("scroll");
+                ControlSession.onSyntheticScroll(centerX, centerY);
+                ControlSession.runSynthetic(() -> client.mouseHandler.onScroll(window.getWindow(), 0, scroll));
                 return GameBridge.after(2, new JsonObject());
             }
             requirePosition(screen, args, "x", "y");
@@ -147,8 +156,15 @@ final class Controls {
                 throw new IllegalStateException("Mouse dragging requires an open screen");
             }
             int ticks = args.integer("ticks", 1);
-            long window = client.getWindow().getWindow();
-            client.mouseHandler.onPress(window, buttonCode, InputConstants.PRESS, mods);
+            var window = client.getWindow();
+            long windowHandle = window.getWindow();
+            ControlSession.onSyntheticPress(window.getGuiScaledWidth() / 2d, window.getGuiScaledHeight() / 2d);
+            try {
+                ControlSession.runSynthetic(() -> client.mouseHandler.onPress(windowHandle, buttonCode, InputConstants.PRESS, mods));
+            } catch (RuntimeException failure) {
+                ControlSession.onSyntheticRelease();
+                throw failure;
+            }
             return new GameBridge.GameTask() {
                 int remaining = ticks;
 
@@ -159,7 +175,8 @@ final class Controls {
 
                 @Override
                 public void close() {
-                    client.mouseHandler.onPress(window, buttonCode, InputConstants.RELEASE, mods);
+                    ControlSession.onSyntheticRelease();
+                    ControlSession.runSynthetic(() -> client.mouseHandler.onPress(windowHandle, buttonCode, InputConstants.RELEASE, mods));
                 }
             };
         }
@@ -301,13 +318,20 @@ final class Controls {
                     return null;
                 }
                 Platform.moveMouse(client, screen, x, y);
-                Platform.pressScreen(screen, x, y, buttonCode);
-                if (doubleClick && Platform.screen(client) == screen) {
-                    Platform.releaseScreen(screen, x, y, buttonCode);
+                try {
                     Platform.pressScreen(screen, x, y, buttonCode);
-                }
-                if (Platform.screen(client) == screen) {
-                    Platform.releaseScreen(screen, x, y, buttonCode);
+                    if (doubleClick && Platform.screen(client) == screen) {
+                        Platform.releaseScreen(screen, x, y, buttonCode);
+                        Platform.pressScreen(screen, x, y, buttonCode);
+                    }
+                    if (Platform.screen(client) == screen) {
+                        Platform.releaseScreen(screen, x, y, buttonCode);
+                    } else {
+                        ControlSession.onSyntheticRelease();
+                    }
+                } catch (RuntimeException failure) {
+                    ControlSession.onSyntheticRelease();
+                    throw failure;
                 }
                 settleRemaining = 2;
                 return null;
@@ -343,7 +367,10 @@ final class Controls {
                     return --settleRemaining <= 0 ? ToolResult.ok(new JsonObject()) : null;
                 }
                 if (Platform.screen(client) != screen) {
-                    pressed = false;
+                    if (pressed) {
+                        pressed = false;
+                        ControlSession.onSyntheticRelease();
+                    }
                     return ToolResult.ok(new JsonObject());
                 }
                 if (stage == 0) {
@@ -352,9 +379,16 @@ final class Controls {
                         return null;
                     }
                     Platform.moveMouse(client, screen, x, y);
-                    Platform.pressScreen(screen, x, y, buttonCode);
+                    try {
+                        Platform.pressScreen(screen, x, y, buttonCode);
+                    } catch (RuntimeException failure) {
+                        pressed = false;
+                        ControlSession.onSyntheticRelease();
+                        throw failure;
+                    }
                     pressed = Platform.screen(client) == screen;
                     if (!pressed) {
+                        ControlSession.onSyntheticRelease();
                         return ToolResult.ok(new JsonObject());
                     }
                     if (x == toX && y == toY) {
@@ -377,6 +411,7 @@ final class Controls {
                     prevY = curY;
                     if (Platform.screen(client) != screen) {
                         pressed = false;
+                        ControlSession.onSyntheticRelease();
                         return ToolResult.ok(new JsonObject());
                     }
                     if (step >= DRAG_STEPS) {
@@ -400,9 +435,13 @@ final class Controls {
 
             @Override
             public void close() {
-                if (pressed && Platform.screen(client) == screen) {
+                if (pressed) {
                     pressed = false;
-                    Platform.releaseScreen(screen, prevX, prevY, buttonCode);
+                    if (Platform.screen(client) == screen) {
+                        Platform.releaseScreen(screen, prevX, prevY, buttonCode);
+                    } else {
+                        ControlSession.onSyntheticRelease();
+                    }
                 }
             }
         };

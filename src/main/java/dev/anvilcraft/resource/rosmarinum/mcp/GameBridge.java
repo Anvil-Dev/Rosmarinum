@@ -49,7 +49,13 @@ public final class GameBridge {
             try {
                 ToolCatalog.validate(name, args);
                 var arguments = new Arguments(args);
-                if (name.equals("replay_status")) {
+                if (name.equals("start")) {
+                    ControlSession.start(client);
+                    result.complete(ToolResult.ok(ControlSession.statusJson()));
+                } else if (name.equals("stop")) {
+                    ControlSession.stop(client);
+                    result.complete(ToolResult.ok(ControlSession.statusJson()));
+                } else if (name.equals("replay_status")) {
                     result.complete(ToolResult.ok(replayReport()));
                 } else if (name.equals("replay_cancel")) {
                     result.complete(ToolResult.ok(cancelReplay()));
@@ -183,6 +189,7 @@ public final class GameBridge {
 
     public void frame() {
         frameCount++;
+        ControlSession.advanceFrame();
         ui.frame();
     }
 
